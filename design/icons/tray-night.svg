@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <!-- 托盘图标夜间版（23:00 之后）：闭眼，呆毛耷拉 -->
-  <path d="M16 10 C16.8 7.6 19.4 6.6 21.4 7.6 C22.6 8.2 23 9.6 22.4 10.6" fill="none" stroke="#3A2A28" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 10 C16.8 7.6 19.4 6.6 21.4 7.6 C22.6 8.2 23 9.6 22.4 10.6" fill="none" stroke="#FF8A4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M6 29.6 Q16 30.6 26 29.6 C29.2 29.3 30.2 27.4 29.9 24.6 C29 15.4 23.4 9 16 9 C8.6 9 3 15.4 2.1 24.6 C1.8 27.4 2.8 29.3 6 29.6 Z" fill="#FF8A4C" stroke="#3A2A28" stroke-width="2" stroke-linejoin="round"/>
-  <g fill="none" stroke="#2D2A32" stroke-width="2" stroke-linecap="round">
-    <path d="M9.6 19.6 Q12 22 14.4 19.6"/>
-    <path d="M17.6 19.6 Q20 22 22.4 19.6"/>
+  <!-- 托盘图标夜间版（23:00 之后）：金金闭眼打盹 -->
+  <g transform="translate(-7.28 -9.8) scale(0.18)">
+    <path d="M46 118 C44 102 58 92 76 99 C84 102 88 111 90 122 C91 132 97 132 99 121 C103 98 113 82 128 82 C143 82 153 98 157 121 C159 132 165 132 166 122 C168 111 172 102 180 99 C198 92 212 102 210 118 C212 143 206 168 186 189 C174 200 154 204 128 204 C102 204 82 200 70 189 C50 168 44 143 46 118 Z" fill="#FFB93F" stroke="#3A2A28" stroke-width="11" stroke-linejoin="round"/>
+    <g fill="none" stroke="#2D2A32" stroke-width="11" stroke-linecap="round">
+      <path d="M106 118 Q114 134 122 118"/>
+      <path d="M134 118 Q142 134 150 118"/>
+    </g>
   </g>
 </svg>
