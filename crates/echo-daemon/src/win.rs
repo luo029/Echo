@@ -67,9 +67,9 @@ mod tests {
 
     #[test]
     fn wide_roundtrip() {
-        let w = wide("Echo 波波");
+        let w = wide("Echo 金金");
         assert_eq!(*w.last().unwrap(), 0);
-        assert_eq!(from_wide(&w), "Echo 波波");
+        assert_eq!(from_wide(&w), "Echo 金金");
         let mut buf = [1u16; 5];
         copy_wide(&mut buf, "abcdefg");
         assert_eq!(from_wide(&buf), "abcd");

@@ -1,6 +1,6 @@
 //! 节日彩蛋（PRODUCT 2.3）：元旦、春节、用户生日、10 月 24 日程序员节、Echo 周年。
 //!
-//! 节日当天，主页问候区换成节日插画（`assets/illustrations/<illustration>.png`）和波波的节日文案。
+//! 节日当天，主页问候区换成节日插画（`assets/illustrations/<illustration>.png`）和金金的节日文案。
 //! 这里只做纯日期判断，不碰数据库和配置：生日来自 `config.rituals.birthday`（用
 //! [`parse_birthday`] 解析），安装日期来自 `Db::installed_at`（调用方换成本地日期）。
 
@@ -27,7 +27,7 @@ pub struct Festival {
     pub kind: FestivalKind,
     /// 插画名（`assets/illustrations/<名字>.png`）
     pub illustration: &'static str,
-    /// 波波的节日文案（2–3 条，口语、简短，每句最多一个语气词）
+    /// 金金的节日文案（2–3 条，口语、简短，每句最多一个语气词）
     pub lines: Vec<String>,
 }
 
@@ -84,7 +84,7 @@ fn same_day_of_year(date: Date, month: u8, day: u8) -> bool {
 fn make(kind: FestivalKind) -> Festival {
     let (illustration, lines): (&'static str, Vec<String>) = match kind {
         FestivalKind::NewYear => (
-            "bobo-newyear",
+            "jinjin-newyear",
             strs(&[
                 "新年第一天，我们又见面啦",
                 "新的一年，也请多多关照～",
@@ -92,7 +92,7 @@ fn make(kind: FestivalKind) -> Festival {
             ]),
         ),
         FestivalKind::SpringFestival => (
-            "bobo-newyear",
+            "jinjin-newyear",
             strs(&[
                 "过年好！今天就别太忙啦",
                 "春节快乐，我给你提了盏小灯笼",
@@ -100,7 +100,7 @@ fn make(kind: FestivalKind) -> Festival {
             ]),
         ),
         FestivalKind::Birthday => (
-            "bobo-birthday",
+            "jinjin-birthday",
             strs(&[
                 "生日快乐！今天你最重要",
                 "我偷偷记着今天呢，生日快乐～",
@@ -108,7 +108,7 @@ fn make(kind: FestivalKind) -> Festival {
             ]),
         ),
         FestivalKind::ProgrammerDay => (
-            "bobo-1024",
+            "jinjin-1024",
             strs(&[
                 "1024 快乐！今天的每一下敲击都算数",
                 "程序员节快乐，愿代码一次跑通～",
@@ -116,7 +116,7 @@ fn make(kind: FestivalKind) -> Festival {
             ]),
         ),
         FestivalKind::Anniversary { years } => (
-            "bobo-anniversary",
+            "jinjin-anniversary",
             vec![
                 format!("我们认识整整 {years} 年啦"),
                 format!("{years} 周年快乐，谢谢你一直带着我"),
@@ -317,7 +317,7 @@ mod tests {
         let f = festival_for(date!(2028 - 12 - 12), None, inst).unwrap();
         assert_eq!(f.kind, FestivalKind::Anniversary { years: 3 });
         assert!(f.lines.iter().any(|l| l.contains('3')));
-        assert_eq!(f.illustration, "bobo-anniversary");
+        assert_eq!(f.illustration, "jinjin-anniversary");
     }
 
     #[test]

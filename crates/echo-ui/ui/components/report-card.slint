@@ -2,11 +2,11 @@
 //
 // `ReportCard` 按 `card.kind` 选择版式；界面（pages/report.slint）和离屏出图（`ReportRenderWindow`）共用。
 // 规则：surface 底、radius-xl、1px border；不用阴影（软件渲染器画不出来）、不用渐变和发光；
-// 波波每张最多一次，整组只出现在封面和总结两张卡上。
+// 金金每张最多一次，整组只出现在封面和总结两张卡上。
 
 import { Theme } from "../theme.slint";
 import { Label, Divider } from "basics.slint";
-import { Bobo } from "bobo.slint";
+import { Jinjin } from "jinjin.slint";
 import { Chip } from "card.slint";
 import { ReportCardData, ReportCardKind } from "report-types.slint";
 import {
@@ -84,7 +84,7 @@ component Lead inherits Label {
     wrap: word-wrap;
 }
 
-/// 浅底说明块：换算、波波的话之外的补充。
+/// 浅底说明块：换算、金金的话之外的补充。
 component Note inherits Rectangle {
     in property <string> text;
     background: Theme.surface-2;
@@ -101,7 +101,7 @@ component Spacer inherits Rectangle {
 
 export component ReportCard {
     in property <ReportCardData> card;
-    /// 界面里为 true（数字滚动、波波眨眼）；离屏出图时为 false
+    /// 界面里为 true（数字滚动、金金眨眼）；离屏出图时为 false
     in property <bool> live: true;
     /// 图表入场进度 0–1
     in property <float> grow: 1;
@@ -115,15 +115,15 @@ export component ReportCard {
     ReportFrame {
         card: root.card;
 
-        // ------------------------------------------------------------ 封面 / 总结（波波在这两张）
+        // ------------------------------------------------------------ 封面 / 总结（金金在这两张）
         if root.kind == ReportCardKind.cover || root.kind == ReportCardKind.summary: VerticalLayout {
             vertical-stretch: 1;
             spacing: 0;
             Spacer { }
             HorizontalLayout {
                 alignment: center;
-                Bobo {
-                    pose: root.c.bobo;
+                Jinjin {
+                    pose: root.c.jinjin;
                     size: root.kind == ReportCardKind.cover ? 152px : 128px;
                     idle-animation: root.live;
                     interactive: root.live;

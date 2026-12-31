@@ -18,7 +18,7 @@ use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecM
 
 use super::sync_model;
 use crate::app::AppCtx;
-use crate::{AppWindow, BoboPose, HomeAppRow, HomeData, HomeWeekDay, Page, Router};
+use crate::{AppWindow, JinjinPose, HomeAppRow, HomeData, HomeWeekDay, Page, Router};
 
 struct HomeState {
     ui: slint::Weak<AppWindow>,
@@ -73,11 +73,11 @@ pub fn setup(ui: &AppWindow, ctx: &Rc<AppCtx>) {
     // 问候语只依赖钟点，先填上，查询回来之前标题就不是空的
     let tod = TimeOfDay::at(now_unix(), &ctx.config().record.time_zone());
     data.set_greeting(tod.greeting().into());
-    data.set_bobo_pose(pose(tod));
+    data.set_jinjin_pose(pose(tod));
     // 节日彩蛋：节日插画 + 节日文案替换今日一句
     if let Some((festive, line)) = crate::pages::achievement::festival::today(ctx) {
-        data.set_bobo_pose(festive);
-        data.set_bobo_line(line.into());
+        data.set_jinjin_pose(festive);
+        data.set_jinjin_line(line.into());
     }
 
     {
@@ -122,15 +122,15 @@ fn auto_start_allowed() -> bool {
         && std::env::current_exe().is_ok_and(|exe| exe.with_file_name("EchoDaemon.exe").exists())
 }
 
-/// 时段 → 波波的插画（与 `echo_core::convert` 的设定一致）。
-fn pose(tod: TimeOfDay) -> BoboPose {
-    match tod.bobo_illustration() {
-        "bobo-tea" => BoboPose::Tea,
-        "bobo-wave" => BoboPose::Wave,
-        "bobo-idle" => BoboPose::Idle,
-        "bobo-blanket" => BoboPose::Blanket,
-        "bobo-nap" => BoboPose::Nap,
-        _ => BoboPose::Wave,
+/// 时段 → 金金的插画（与 `echo_core::convert` 的设定一致）。
+fn pose(tod: TimeOfDay) -> JinjinPose {
+    match tod.jinjin_illustration() {
+        "jinjin-tea" => JinjinPose::Tea,
+        "jinjin-wave" => JinjinPose::Wave,
+        "jinjin-idle" => JinjinPose::Idle,
+        "jinjin-blanket" => JinjinPose::Blanket,
+        "jinjin-nap" => JinjinPose::Nap,
+        _ => JinjinPose::Wave,
     }
 }
 
@@ -203,12 +203,12 @@ impl HomeState {
         d.set_together(v.together.into());
         match crate::pages::achievement::festival::today(&self.ctx) {
             Some((festive, line)) => {
-                d.set_bobo_pose(festive);
-                d.set_bobo_line(line.into());
+                d.set_jinjin_pose(festive);
+                d.set_jinjin_line(line.into());
             }
             None => {
-                d.set_bobo_pose(pose(v.time_of_day));
-                d.set_bobo_line(v.bobo_line.into());
+                d.set_jinjin_pose(pose(v.time_of_day));
+                d.set_jinjin_line(v.jinjin_line.into());
             }
         }
         #[cfg(debug_assertions)]

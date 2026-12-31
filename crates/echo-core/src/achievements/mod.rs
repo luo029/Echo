@@ -79,7 +79,7 @@ pub struct AchievementDef {
     pub target: i64,
     /// 进度的单位（「次」「米」「天」「分钟」），界面显示「12,345 / 1,000,000 次」
     pub unit: &'static str,
-    /// 解锁时用的波波插画（`assets/illustrations/<名字>.png`）
+    /// 解锁时用的金金插画（`assets/illustrations/<名字>.png`）
     pub illustration: &'static str,
     pub(crate) rule: Rule,
 }
@@ -112,27 +112,27 @@ use AchievementKind::{Cumulative as C, Habit as H, Hidden as X, Moment as M};
 /// 首批 20 个成就（前 11 个来自 PRODUCT 2.6，「???」对应程序员节）。
 #[rustfmt::skip]
 pub const ACHIEVEMENTS: &[AchievementDef] = &[
-    def("first_echo", "初次回响", "第一次打开 Echo", M, 1, "次", "bobo-wave", Rule::FirstRun),
-    def("keys_1m", "千锤百炼", "累计按键 100 万次", C, 1_000_000, "次", "bobo-celebrate", Rule::TotalKeys),
-    def("marathon", "跑完马拉松", "鼠标累计移动 42.195 km", C, 42_195, "米", "bobo-celebrate", Rule::MouseMeters),
-    def("undo_master", "后悔药大师", "Ctrl+Z 累计 1 万次", C, 10_000, "次", "bobo-surprised", Rule::Shortcut("Ctrl+Z")),
-    def("copy_paste", "复制粘贴工程师", "Ctrl+C 与 Ctrl+V 各 1 万次", C, 10_000, "次", "bobo-glasses", Rule::ShortcutPair("Ctrl+C", "Ctrl+V")),
-    def("night_owl", "夜猫子", "凌晨 3:00 后仍在使用", M, 1, "次", "bobo-blanket", Rule::UsedBetween(3, 5)),
-    def("early_bird", "早鸟", "6:00 前开机", M, 1, "次", "bobo-tea", Rule::BootBetween(4, 6)),
-    def("flow", "心流", "单个应用连续专注 2 小时", H, 120, "分钟", "bobo-glasses", Rule::FlowMinutes),
-    def("digital_detox", "数字断舍离", "某个工作日活跃时长少于 1 小时", H, 1, "天", "bobo-nap", Rule::LightWeekday),
-    def("old_friend", "老朋友", "与 Echo 相处 365 天", C, 365, "天", "bobo-celebrate", Rule::DaysTogether),
-    def("programmer_day", "1024", "在 10 月 24 日程序员节和我见面", X, 1, "次", "bobo-glasses", Rule::UsedOnDate(10, 24)),
+    def("first_echo", "初次回响", "第一次打开 Echo", M, 1, "次", "jinjin-wave", Rule::FirstRun),
+    def("keys_1m", "千锤百炼", "累计按键 100 万次", C, 1_000_000, "次", "jinjin-celebrate", Rule::TotalKeys),
+    def("marathon", "跑完马拉松", "鼠标累计移动 42.195 km", C, 42_195, "米", "jinjin-celebrate", Rule::MouseMeters),
+    def("undo_master", "后悔药大师", "Ctrl+Z 累计 1 万次", C, 10_000, "次", "jinjin-surprised", Rule::Shortcut("Ctrl+Z")),
+    def("copy_paste", "复制粘贴工程师", "Ctrl+C 与 Ctrl+V 各 1 万次", C, 10_000, "次", "jinjin-glasses", Rule::ShortcutPair("Ctrl+C", "Ctrl+V")),
+    def("night_owl", "夜猫子", "凌晨 3:00 后仍在使用", M, 1, "次", "jinjin-blanket", Rule::UsedBetween(3, 5)),
+    def("early_bird", "早鸟", "6:00 前开机", M, 1, "次", "jinjin-tea", Rule::BootBetween(4, 6)),
+    def("flow", "心流", "单个应用连续专注 2 小时", H, 120, "分钟", "jinjin-glasses", Rule::FlowMinutes),
+    def("digital_detox", "数字断舍离", "某个工作日活跃时长少于 1 小时", H, 1, "天", "jinjin-nap", Rule::LightWeekday),
+    def("old_friend", "老朋友", "与 Echo 相处 365 天", C, 365, "天", "jinjin-celebrate", Rule::DaysTogether),
+    def("programmer_day", "1024", "在 10 月 24 日程序员节和我见面", X, 1, "次", "jinjin-glasses", Rule::UsedOnDate(10, 24)),
     // —— 以下是补充的 9 个
-    def("keys_10k", "初试身手", "累计按键 1 万次", C, 10_000, "次", "bobo-wave", Rule::TotalKeys),
-    def("first_lap", "第一圈", "鼠标累计移动 400 米，绕操场一圈", C, 400, "米", "bobo-idle", Rule::MouseMeters),
-    def("hundred_days", "百日之约", "与 Echo 相处 100 天", C, 100, "天", "bobo-celebrate", Rule::DaysTogether),
-    def("scroll_100k", "滚滚长江", "滚轮累计滚动 10 万格", C, 100_000, "格", "bobo-surprised", Rule::TotalScroll),
-    def("clicks_100k", "点点点", "累计点击 10 万次", C, 100_000, "次", "bobo-idle", Rule::TotalClicks),
-    def("save_often", "存档强迫症", "Ctrl+S 累计 1000 次", C, 1_000, "次", "bobo-tea", Rule::Shortcut("Ctrl+S")),
-    def("week_streak", "七日之约", "连续 7 天都见面", H, 7, "天", "bobo-wave", Rule::DayStreak),
-    def("time_travel", "时光倒流", "用 Ctrl+Shift+T 找回关掉的标签页 100 次", X, 100, "次", "bobo-surprised", Rule::Shortcut("Ctrl+Shift+T")),
-    def("new_year", "新年第一声", "在 1 月 1 日和我见面", X, 1, "次", "bobo-celebrate", Rule::UsedOnDate(1, 1)),
+    def("keys_10k", "初试身手", "累计按键 1 万次", C, 10_000, "次", "jinjin-wave", Rule::TotalKeys),
+    def("first_lap", "第一圈", "鼠标累计移动 400 米，绕操场一圈", C, 400, "米", "jinjin-idle", Rule::MouseMeters),
+    def("hundred_days", "百日之约", "与 Echo 相处 100 天", C, 100, "天", "jinjin-celebrate", Rule::DaysTogether),
+    def("scroll_100k", "滚滚长江", "滚轮累计滚动 10 万格", C, 100_000, "格", "jinjin-surprised", Rule::TotalScroll),
+    def("clicks_100k", "点点点", "累计点击 10 万次", C, 100_000, "次", "jinjin-idle", Rule::TotalClicks),
+    def("save_often", "存档强迫症", "Ctrl+S 累计 1000 次", C, 1_000, "次", "jinjin-tea", Rule::Shortcut("Ctrl+S")),
+    def("week_streak", "七日之约", "连续 7 天都见面", H, 7, "天", "jinjin-wave", Rule::DayStreak),
+    def("time_travel", "时光倒流", "用 Ctrl+Shift+T 找回关掉的标签页 100 次", X, 100, "次", "jinjin-surprised", Rule::Shortcut("Ctrl+Shift+T")),
+    def("new_year", "新年第一声", "在 1 月 1 日和我见面", X, 1, "次", "jinjin-celebrate", Rule::UsedOnDate(1, 1)),
 ];
 
 pub fn find(id: &str) -> Option<&'static AchievementDef> {

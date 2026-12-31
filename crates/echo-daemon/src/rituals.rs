@@ -89,10 +89,10 @@ impl Daemon {
         let day = daytime::logical_day(now, self.config.day_start(), &self.tz);
         let _ = ritual::record_ritual(&self.db, day, RITUAL_MORNING);
         let msg = Message {
-            title: "你好，我是波波".into(),
+            title: "你好，我是金金".into(),
             body: "从今天起，我会安静地记住你和电脑的每一天\n所有记录都只留在这台电脑上".into(),
             button: "打开 Echo",
-            illustration: "bobo-wave",
+            illustration: "jinjin-wave",
         };
         self.present_card(CardKind::Welcome, &[], &msg, "home");
     }
@@ -119,7 +119,7 @@ impl Daemon {
                     title: "早上好".into(),
                     body: "新的一天，我在这儿".into(),
                     button: "开始今天",
-                    illustration: "bobo-wave",
+                    illustration: "jinjin-wave",
                 }
             });
         let mut args = vec!["--day".to_string(), daytime::day_key(c.day)];
@@ -145,7 +145,7 @@ impl Daemon {
                     title: "今日回响".into(),
                     body: "今天辛苦了".into(),
                     button: "收工啦",
-                    illustration: "bobo-nap",
+                    illustration: "jinjin-nap",
                 }
             });
         let args = vec!["--day".to_string(), daytime::day_key(c.day)];
@@ -197,7 +197,7 @@ impl Daemon {
             tag: d.id,
             title: &title,
             body: d.description,
-            illustration: "bobo-celebrate",
+            illustration: "jinjin-celebrate",
             launch: open_uri("achievements"),
             actions: vec![Action::Protocol {
                 label: "去看看".into(),

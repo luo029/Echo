@@ -2,7 +2,7 @@
 // 数据和回调放在 `SettingsData`，Rust 侧在 src/pages/settings.rs 的 `setup()` 里接线。
 
 import { Theme } from "../theme.slint";
-import { ScrollView, PageHeader, Card, Label, Divider, VDivider, Dropdown, Switch, Button, ButtonKind, Icon, Icons, Bobo, BoboPose } from "../components.slint";
+import { ScrollView, PageHeader, Card, Label, Divider, VDivider, Dropdown, Switch, Button, ButtonKind, Icon, Icons, Jinjin, JinjinPose } from "../components.slint";
 import { SettingsNav, ThemeChoice, SettingRow, AccentSwatch, AppPicker, ConfirmDialog } from "settings-parts.slint";
 import { SyncData, SyncSection, SyncDialogs } from "settings-sync.slint";
 import { DeveloperPanel } from "developer.slint";
@@ -614,8 +614,8 @@ export component SettingsPage {
 
                         HorizontalLayout {
                             spacing: Theme.space-16;
-                            Bobo {
-                                pose: BoboPose.idle;
+                            Jinjin {
+                                pose: JinjinPose.idle;
                                 size: 88px;
                                 idle-animation: root.active;
                             }

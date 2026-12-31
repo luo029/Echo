@@ -183,7 +183,7 @@ pub fn morning_message(
         title: lines::greeting(now, tz).to_string(),
         body: body.join("\n"),
         button: "开始今天",
-        illustration: "bobo-wave",
+        illustration: "jinjin-wave",
     })
 }
 
@@ -198,6 +198,6 @@ pub fn wrap_up_message(
         title: "今日回响".to_string(),
         body: day_recap_lines(conn, card.day, cfg, tz, "今天")?.join("\n"),
         button: "收工啦",
-        illustration: "bobo-nap",
+        illustration: "jinjin-nap",
     })
 }

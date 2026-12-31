@@ -10,11 +10,11 @@ Echo 用 [Inno Setup](https://jrsoftware.org/isinfo.php) 6 打包成单个安装
 | `wizard-small.bmp` / `@2x` | 向导小图 55×55 / 110×110（其余页面右上角） |
 | `preview/` | 向导图的 PNG 预览（已 gitignore） |
 
-向导图由波波插画生成，纸白底 `#FAF6EF`：
+向导图由金金插画生成，纸白底 `#FAF6EF`：
 
 ```bash
 cargo run --release --manifest-path tools/icon-gen/Cargo.toml -- wizard [大图源] [小图源]
-# 默认：design/illustrations-src/bobo-wave.png、design/illustrations-src/bobo-idle.png
+# 默认：design/illustrations-src/jinjin-wave.png、design/illustrations-src/jinjin-idle.png
 ```
 
 ## 打包
@@ -70,7 +70,7 @@ powershell -NoProfile -File installer/test-desktop.ps1 -Compiler ISCC.exe -Targe
 在一台干净的 Windows 10 1903+ / 11（最好是虚拟机快照）上逐项检查：
 
 **安装**
-- [ ] 双击安装包，不弹 UAC；向导为简体中文，欢迎页 / 完成页显示波波插画，高 DPI（150% / 200%）下不模糊。
+- [ ] 双击安装包，不弹 UAC；向导为简体中文，欢迎页 / 完成页显示金金插画，高 DPI（150% / 200%）下不模糊。
 - [ ] 默认安装目录是 `%LOCALAPPDATA%\Programs\Echo`；任务页「创建桌面快捷方式」不勾、「开机时自动启动 Echo」已勾。
 - [ ] 安装完成后托盘出现 Echo 图标（daemon 已启动）；勾选「立即打开 Echo」时界面打开。
 - [ ] 开始菜单有 `Echo`；PowerShell 里 `Get-StartApps | ? Name -eq Echo` 的 AppID 为 `Echo.App`。

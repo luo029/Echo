@@ -3,15 +3,15 @@
 // 报告页默认用它展示（pages/report.slint），「保存长图」也用它离屏出图（`ReportLongRenderWindow`），
 // 所以只通过 `data: ReportLongData` 拿数据，不读页面全局。
 //
-// 版式：页首（强调色浅底 + 期间 + 总时长 + 波波）→ 01 概览 → 02 每一天 → 03 一天里的节奏 →
-// 04 最爱应用 → 05 高光时刻 → 06 键盘 → 07 鼠标 → 波波的话 → 页脚。
+// 版式：页首（强调色浅底 + 期间 + 总时长 + 金金）→ 01 概览 → 02 每一天 → 03 一天里的节奏 →
+// 04 最爱应用 → 05 高光时刻 → 06 键盘 → 07 鼠标 → 金金的话 → 页脚。
 // 规则同卡片：surface 底 + 1px border 分层；不用阴影、渐变、发光和圆角裁剪（软件渲染器出图）；
-// 暖色只来自强调色、数据色和波波，波波整页只出现一次（页首）。`compact` 时概览两列，否则三列。
+// 暖色只来自强调色、数据色和金金，金金整页只出现一次（页首）。`compact` 时概览两列，否则三列。
 
 import { Theme, TextStyle } from "../theme.slint";
 import { Label, Icon, Divider } from "basics.slint";
 import { Icons } from "icons.slint";
-import { Bobo } from "bobo.slint";
+import { Jinjin } from "jinjin.slint";
 import { TabularNumber } from "number.slint";
 import {
     ReportLongData, ReportBar, ReportRow, LongTile, LongApp, LongRecord, LongKey, LongPart
@@ -219,8 +219,8 @@ component LongHeader inherits Rectangle {
 
         VerticalLayout {
             alignment: end;
-            Bobo {
-                pose: root.data.bobo;
+            Jinjin {
+                pose: root.data.jinjin;
                 size: root.narrow ? 92px : 128px;
                 idle-animation: root.live;
                 interactive: root.live;
@@ -636,7 +636,7 @@ component PanelHero inherits VerticalLayout {
 
 export component ReportLong inherits VerticalLayout {
     in property <ReportLongData> data;
-    /// 界面里为 true（数字滚动、波波眨眼）；离屏出图时为 false
+    /// 界面里为 true（数字滚动、金金眨眼）；离屏出图时为 false
     in property <bool> live: true;
     /// 图表入场进度 0–1
     in property <float> grow: 1;
@@ -756,7 +756,7 @@ export component ReportLong inherits VerticalLayout {
         }
     }
 
-    // 波波的话（页首已经有波波，这里只用引号）
+    // 金金的话（页首已经有金金，这里只用引号）
     Rectangle {
         background: Theme.surface-2;
         border-radius: Theme.radius-xl;
@@ -780,7 +780,7 @@ export component ReportLong inherits VerticalLayout {
             }
             Rectangle { height: Theme.space-8; }
             HorizontalLayout {
-                Label { text: "— 波波"; style: Theme.caption; color: Theme.text-2; horizontal-stretch: 1; }
+                Label { text: "— 金金"; style: Theme.caption; color: Theme.text-2; horizontal-stretch: 1; }
                 Label { text: root.data.signoff; style: Theme.body-strong; color: Theme.accent-strong; }
             }
         }

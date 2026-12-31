@@ -1,5 +1,5 @@
 //! 「待庆祝」列表：daemon 解锁成就后追加进 `meta["achievements.celebrate"]`（JSON 数组，成就 id），
-//! UI 下次打开时读出来播放波波庆祝动画，播完调用 [`acknowledge_celebration`]（需要读写连接 `Db::open`）。
+//! UI 下次打开时读出来播放金金庆祝动画，播完调用 [`acknowledge_celebration`]（需要读写连接 `Db::open`）。
 //!
 //! 删除全部数据时随其余 meta 一起清掉。
 

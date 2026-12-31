@@ -1,4 +1,4 @@
-//! 波波说的话：问候语、「今日一句」、报告总结句。
+//! 金金说的话：问候语、「今日一句」、报告总结句。
 //!
 //! 语气（DESIGN 第 10 节）：口语、简短、有画面感；每句最多一个语气词（啦 / ～ / 呀）；不评判，
 //! 只说「今天用了 9 小时」，不说「用太久了」。
@@ -11,7 +11,7 @@ use super::{
 use crate::daytime::{TimeZone, local_hour};
 use crate::model::InputCounts;
 
-/// 一天里的时段，决定问候语和波波的动作。
+/// 一天里的时段，决定问候语和金金的动作。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum TimeOfDay {
     /// 5:00–11:00
@@ -52,13 +52,13 @@ impl TimeOfDay {
         }
     }
 
-    /// 这个时段波波的插画（`assets/illustrations/<名字>.png`）。
-    pub fn bobo_illustration(self) -> &'static str {
+    /// 这个时段金金的插画（`assets/illustrations/<名字>.png`）。
+    pub fn jinjin_illustration(self) -> &'static str {
         match self {
-            TimeOfDay::Morning => "bobo-tea",
-            TimeOfDay::Noon | TimeOfDay::Afternoon => "bobo-wave",
-            TimeOfDay::Evening => "bobo-idle",
-            TimeOfDay::LateNight => "bobo-blanket",
+            TimeOfDay::Morning => "jinjin-tea",
+            TimeOfDay::Noon | TimeOfDay::Afternoon => "jinjin-wave",
+            TimeOfDay::Evening => "jinjin-idle",
+            TimeOfDay::LateNight => "jinjin-blanket",
         }
     }
 
@@ -144,8 +144,8 @@ const LATE_LINES: &[&str] = &[
     "我打了个哈欠，传给你了吗？",
 ];
 
-/// 波波的「今日一句」：先看时段，再看有没有数据，从候选里按「日期 + 时段」稳定地选一句。
-pub fn bobo_daily_line(ctx: &DailyContext, tod: TimeOfDay) -> String {
+/// 金金的「今日一句」：先看时段，再看有没有数据，从候选里按「日期 + 时段」稳定地选一句。
+pub fn jinjin_daily_line(ctx: &DailyContext, tod: TimeOfDay) -> String {
     if ctx.days_together > 1 && ctx.days_together % 100 == 0 {
         // 整百天优先
         return format!("我们认识 {} 天啦", ctx.days_together);
@@ -188,7 +188,7 @@ impl Period {
     }
 }
 
-/// 报告最后一张卡片上波波的总结。只陈述，不评判多少好坏。
+/// 报告最后一张卡片上金金的总结。只陈述，不评判多少好坏。
 pub fn report_summary_line(
     period: Period,
     total_secs: i64,

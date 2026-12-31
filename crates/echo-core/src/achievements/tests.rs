@@ -22,7 +22,7 @@ fn table_is_well_formed() {
     for a in ACHIEVEMENTS {
         assert!(seen.insert(a.id), "重复的 id {}", a.id);
         assert!(a.target > 0);
-        assert!(a.illustration.starts_with("bobo-"));
+        assert!(a.illustration.starts_with("jinjin-"));
         assert!(!a.name.is_empty() && !a.description.is_empty());
     }
     let hidden = ACHIEVEMENTS

@@ -41,7 +41,7 @@ pub struct HomeView {
     pub greeting: String,
     pub together: String,
     pub time_of_day: TimeOfDay,
-    pub bobo_line: String,
+    pub jinjin_line: String,
     pub has_data: bool,
     pub daemon_running: bool,
     pub screen_hours: i32,
@@ -74,7 +74,7 @@ pub struct Inputs<'a> {
     pub days_together: i64,
     pub daemon_running: bool,
     pub names: &'a HashMap<AppId, String>,
-    pub bobo_line: String,
+    pub jinjin_line: String,
 }
 
 pub fn app_name(names: &HashMap<AppId, String>, id: AppId) -> String {
@@ -233,7 +233,7 @@ pub fn build(inp: &Inputs<'_>) -> HomeView {
         greeting: tod.greeting().to_string(),
         together: convert::lines::days_together_line(inp.days_together),
         time_of_day: tod,
-        bobo_line: inp.bobo_line.clone(),
+        jinjin_line: inp.jinjin_line.clone(),
         has_data,
         daemon_running: inp.daemon_running,
         screen_hours: (mins / 60) as i32,

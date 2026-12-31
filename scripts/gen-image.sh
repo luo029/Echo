@@ -4,7 +4,7 @@
 # 用法:
 #   scripts/gen-image.sh <输出png路径> <prompt文件> [参考图...]
 # 例子:
-#   scripts/gen-image.sh assets/illustrations/morning.png design/prompts/morning.txt design/mascot/bobo-reference-sheet.png
+#   scripts/gen-image.sh assets/illustrations/morning.png design/prompts/morning.txt design/mascot/jinjin-reference-sheet.png
 #
 # 做法: codex 只负责生图（不让它在沙箱里拷文件，那一步不稳定），
 #       生成的图片落在 ~/.codex/generated_images/<session>/*.png，

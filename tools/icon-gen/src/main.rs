@@ -12,7 +12,7 @@
 //!   ... -- wizard [大图源] [小图源]
 //!       导出 Inno Setup 向导图：installer/wizard-image{,@2x}.bmp（164×314 / 328×628）
 //!       和 installer/wizard-small{,@2x}.bmp（55×55 / 110×110），纸白底 #FAF6EF，24 位 BMP；
-//!       预览 PNG 写到 installer/preview/（不进安装包）。默认源是 design/illustrations-src/bobo-wave.png / bobo-idle.png
+//!       预览 PNG 写到 installer/preview/（不进安装包）。默认源是 design/illustrations-src/jinjin-wave.png / jinjin-idle.png
 
 use image::{imageops, Rgba, RgbaImage};
 use std::path::{Path, PathBuf};
@@ -27,8 +27,8 @@ fn main() {
             cutout(&args[1], &args[2], args.get(3).and_then(|s| s.parse().ok()).unwrap_or(28))
         }
         Some("wizard") => wizard(
-            args.get(1).map(String::as_str).unwrap_or("design/illustrations-src/bobo-wave.png"),
-            args.get(2).map(String::as_str).unwrap_or("design/illustrations-src/bobo-idle.png"),
+            args.get(1).map(String::as_str).unwrap_or("design/illustrations-src/jinjin-wave.png"),
+            args.get(2).map(String::as_str).unwrap_or("design/illustrations-src/jinjin-idle.png"),
         ),
         Some("alpha") => {
             for p in &args[1..] {

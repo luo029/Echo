@@ -1,12 +1,12 @@
 // 成就解锁的庆祝卡片（PRODUCT 2.6）：界面启动时有待庆祝的成就就弹出，多个依次显示。
 //
-// 模态：遮罩 + 居中卡片（radius-xl、shadow-pop）。上半部分是波波撒花（只有波波可以弹跳），
+// 模态：遮罩 + 居中卡片（radius-xl、shadow-pop）。上半部分是金金撒花（只有金金可以弹跳），
 // 下半部分「解锁成就」+ 名称 + 描述 + 「收下啦」。系统关闭动画效果时不弹跳、不位移，只淡入。
 
 import { Theme } from "../theme.slint";
 import { Label } from "basics.slint";
 import { Button, ButtonKind } from "button.slint";
-import { Bobo, BoboPose } from "bobo.slint";
+import { Jinjin, JinjinPose } from "jinjin.slint";
 
 export component CelebrateCard {
     in property <string> name;
@@ -56,13 +56,13 @@ export component CelebrateCard {
         shown when root.entered: {
             card.opacity: 1;
             card.y: (root.height - card.height) / 2;
-            bobo.opacity: 1;
-            bobo.y: bobo-area.height - bobo.height - Theme.space-20;
+            jinjin.opacity: 1;
+            jinjin.y: jinjin-area.height - jinjin.height - Theme.space-20;
             in {
                 animate card.opacity { duration: Theme.dur-state; easing: Theme.ease; }
                 animate card.y { duration: Theme.move-state; easing: Theme.ease; }
-                animate bobo.opacity { duration: Theme.dur-state; easing: Theme.ease; }
-                animate bobo.y { duration: Theme.reduce-motion ? 0ms : 640ms; delay: Theme.reduce-motion ? 0ms : 80ms; easing: ease-out-bounce; }
+                animate jinjin.opacity { duration: Theme.dur-state; easing: Theme.ease; }
+                animate jinjin.y { duration: Theme.reduce-motion ? 0ms : 640ms; delay: Theme.reduce-motion ? 0ms : 80ms; easing: ease-out-bounce; }
             }
         }
     ]
@@ -101,18 +101,18 @@ export component CelebrateCard {
         content := VerticalLayout {
             spacing: 0;
 
-            // 插画区：浅杏橘底（波波的颜色固定，不随强调色变化）
-            bobo-area := Rectangle {
+            // 插画区：浅杏橘底（金金的颜色固定，不随强调色变化）
+            jinjin-area := Rectangle {
                 height: 184px;
-                background: Theme.bobo-soft;
+                background: Theme.jinjin-soft;
 
-                bobo := Bobo {
-                    pose: BoboPose.celebrate;
+                jinjin := Jinjin {
+                    pose: JinjinPose.celebrate;
                     size: 128px;
                     interactive: true;
                     idle-animation: false;
                     x: (parent.width - self.width) / 2;
-                    // 弹跳进场：从上方落下，带弹性落定（只有波波可以弹跳）
+                    // 弹跳进场：从上方落下，带弹性落定（只有金金可以弹跳）
                     y: parent.height - self.height - Theme.space-20 - (Theme.reduce-motion ? 0px : 56px);
                     opacity: 0;
                 }

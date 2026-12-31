@@ -136,7 +136,7 @@ fn greeting_by_hour() {
     assert_eq!(greeting(at(23), &tz), "夜深了");
     assert_eq!(greeting(at(2), &tz), "夜深了");
     assert_eq!(TimeOfDay::from_hour(5), TimeOfDay::Morning);
-    assert_eq!(TimeOfDay::LateNight.bobo_illustration(), "bobo-blanket");
+    assert_eq!(TimeOfDay::LateNight.jinjin_illustration(), "jinjin-blanket");
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn daily_line_follows_tone_rules() {
             let mut ctx = base.clone();
             let day = date!(2026 - 12 - 11) + time::Duration::days(i);
             ctx.day = Some(day);
-            let line = bobo_daily_line(&ctx, tod);
+            let line = jinjin_daily_line(&ctx, tod);
             assert!(!line.is_empty() && !line.contains('{'));
             assert_ne!(line, pick_keys(ctx.input.keys, day));
             assert_ne!(line, pick_clicks(ctx.input.clicks(), day));
@@ -177,19 +177,19 @@ fn daily_line_follows_tone_rules() {
                 "不评判：{line}"
             );
             // 同一天同一时段稳定
-            assert_eq!(line, bobo_daily_line(&ctx, tod));
+            assert_eq!(line, jinjin_daily_line(&ctx, tod));
             ctx.screen_secs = 0;
             ctx.input = InputCounts::default();
-            let quiet = bobo_daily_line(&ctx, tod);
+            let quiet = jinjin_daily_line(&ctx, tod);
             assert!(particle_count(&quiet) <= 1 && !quiet.contains("Visual Studio Code"));
             ctx.day = day.next_day();
-            assert_ne!(quiet, bobo_daily_line(&ctx, tod));
+            assert_ne!(quiet, jinjin_daily_line(&ctx, tod));
         }
     }
     let mut ctx = base;
     ctx.days_together = 200;
     assert_eq!(
-        bobo_daily_line(&ctx, TimeOfDay::Afternoon),
+        jinjin_daily_line(&ctx, TimeOfDay::Afternoon),
         "我们认识 200 天啦"
     );
     assert_eq!(days_together_line(1), "今天是我们认识的第一天");

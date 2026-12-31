@@ -156,7 +156,7 @@ impl Worker {
 
         let tod = TimeOfDay::at(now, &tz);
         let has_data = summary.screen_secs > 0 || !summary.input.is_zero();
-        let bobo_line = self.bobo_line(&summary, tod, has_data, days_together);
+        let jinjin_line = self.jinjin_line(&summary, tod, has_data, days_together);
 
         let view = view::build(&Inputs {
             now,
@@ -167,7 +167,7 @@ impl Worker {
             days_together,
             daemon_running,
             names: &self.names,
-            bobo_line,
+            jinjin_line,
         });
         if job.refresh_report {
             self.report = None;
@@ -286,7 +286,7 @@ impl Worker {
         out
     }
 
-    fn bobo_line(
+    fn jinjin_line(
         &mut self,
         s: &DaySummary,
         tod: TimeOfDay,
@@ -309,7 +309,7 @@ impl Worker {
                 .map(|a| view::app_name(&self.names, a.app_id)),
             days_together,
         };
-        let line = lines::bobo_daily_line(&ctx, tod);
+        let line = lines::jinjin_daily_line(&ctx, tod);
         self.line = Some((key, tod, has_data, line.clone()));
         line
     }

@@ -1,7 +1,7 @@
 //! 报告（PRODUCT 2.5）：周报、月报、年度回响。
 //!
 //! 报告是一组竖版卡片，每张一个主题：总时长与对比、最爱应用 Top 3、最忙的一天、最晚的一次使用、
-//! 键盘之最、鼠标里程换算、波波的总结。这里只生成数据和文案，排版和 PNG 导出在 UI 里做。
+//! 键盘之最、鼠标里程换算、金金的总结。这里只生成数据和文案，排版和 PNG 导出在 UI 里做。
 
 use rusqlite::{Connection, OptionalExtension};
 use time::{Date, Month};
@@ -67,8 +67,8 @@ pub struct Report {
     pub input: InputCounts,
     /// 鼠标里程换算的一句话
     pub mouse_line: String,
-    /// 波波的总结
-    pub bobo_line: String,
+    /// 金金的总结
+    pub jinjin_line: String,
 }
 
 /// 生成好的报告标题，例如「12 月 7 日 – 12 月 13 日」「2026 年 12 月」「2026 年度回响」。
@@ -225,7 +225,7 @@ pub fn build_report(
             .next(),
     };
     let mouse_line = convert::pick_mouse(input.mouse_mm, last);
-    let bobo_line = convert::lines::report_summary_line(
+    let jinjin_line = convert::lines::report_summary_line(
         kind,
         summary.total_secs,
         &input,
@@ -249,7 +249,7 @@ pub fn build_report(
         keyboard,
         input,
         mouse_line,
-        bobo_line,
+        jinjin_line,
     })
 }
 

@@ -3,7 +3,7 @@
 // Rust 侧在 src/pages/notifications.rs 的 `setup()` 里接线。
 
 import { Theme, Layout } from "../theme.slint";
-import { ScrollView, PageHeader, Card, Label, Dropdown, Switch, IconButton, Icons, Chip, BoboPose } from "../components.slint";
+import { ScrollView, PageHeader, Card, Label, Dropdown, Switch, IconButton, Icons, Chip, JinjinPose } from "../components.slint";
 import { CardFace } from "../card/card.slint";
 import { AppPicker, AppBadge } from "settings-parts.slint";
 import { NotifRow, SubRow, ToastMock, NotifRecent, RecentRow } from "notifications-parts.slint";
@@ -26,7 +26,7 @@ export struct NotifLimit {
 export struct NotifPreview {
     /// true：仪式卡片的缩小版；false：Toast
     card: bool,
-    pose: BoboPose,
+    pose: JinjinPose,
     title: string,
     body: string,
     /// Toast 的按钮

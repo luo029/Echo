@@ -1,4 +1,4 @@
-//! 提醒和仪式卡片的文案：波波的口吻，关心而不是命令（DESIGN 第 10 节）。
+//! 提醒和仪式卡片的文案：金金的口吻，关心而不是命令（DESIGN 第 10 节）。
 //!
 //! 每类有几条备选，按日期稳定地选一条（同一天同一类提醒说法一致）。
 
@@ -14,7 +14,7 @@ pub struct Message {
     pub body: String,
     /// 按钮文字（界面文案，中性）
     pub button: &'static str,
-    /// 波波插画
+    /// 金金插画
     pub illustration: &'static str,
 }
 
@@ -54,7 +54,7 @@ pub fn reminder_message(kind: &ReminderKind, day: Date) -> Message {
                 )
             ),
             button: "好的",
-            illustration: "bobo-tea",
+            illustration: "jinjin-tea",
         },
         ReminderKind::EyeCare => Message {
             title: pick(&["看看远处", "眼睛也歇一歇", "一起看会儿窗外？"], day, 304).to_string(),
@@ -71,7 +71,7 @@ pub fn reminder_message(kind: &ReminderKind, day: Date) -> Message {
             )
             .to_string(),
             button: "好的",
-            illustration: "bobo-glasses",
+            illustration: "jinjin-glasses",
         },
         ReminderKind::LateNight { after } => Message {
             title: "夜深了".to_string(),
@@ -91,7 +91,7 @@ pub fn reminder_message(kind: &ReminderKind, day: Date) -> Message {
                 )
             ),
             button: "知道了",
-            illustration: "bobo-blanket",
+            illustration: "jinjin-blanket",
         },
         ReminderKind::AppLimit {
             exe_name,
@@ -109,7 +109,7 @@ pub fn reminder_message(kind: &ReminderKind, day: Date) -> Message {
                     title: format!("{app} 到今天的额度了"),
                     body: format!("今天已经用了 {used}，要不要换件事做做"),
                     button: "知道了",
-                    illustration: "bobo-idle",
+                    illustration: "jinjin-idle",
                 }
             } else {
                 let left = limit_minutes.saturating_sub(*used_minutes);
@@ -117,7 +117,7 @@ pub fn reminder_message(kind: &ReminderKind, day: Date) -> Message {
                     title: format!("{app} 今天用了 {used}"),
                     body: format!("离你给自己定的额度还有 {left} 分钟"),
                     button: "知道了",
-                    illustration: "bobo-idle",
+                    illustration: "jinjin-idle",
                 }
             }
         }

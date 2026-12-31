@@ -2,7 +2,7 @@
 // 只被 pages/notifications.slint 使用。
 
 import { Theme } from "../theme.slint";
-import { Label, Icon, Icons, Switch, Chip, ChipTone, Button, ButtonKind, Bobo, BoboPose, FocusRing, KeyboardFocus } from "../components.slint";
+import { Label, Icon, Icons, Switch, Chip, ChipTone, Button, ButtonKind, Jinjin, JinjinPose, FocusRing, KeyboardFocus } from "../components.slint";
 
 /// 提醒 / 仪式 / 免打扰的一行：图标、标题、说明、开关；有参数的项点开后在行内展开（200ms）。
 export component NotifRow {
@@ -138,9 +138,9 @@ export component SubRow {
     }
 }
 
-/// 模拟 Windows 的 Toast：应用名、波波、标题、正文、按钮（等宽）。
+/// 模拟 Windows 的 Toast：应用名、金金、标题、正文、按钮（等宽）。
 export component ToastMock inherits Rectangle {
-    in property <BoboPose> pose: BoboPose.tea;
+    in property <JinjinPose> pose: JinjinPose.tea;
     in property <string> title;
     in property <string> body;
     in property <[string]> buttons;
@@ -179,7 +179,7 @@ export component ToastMock inherits Rectangle {
 
         HorizontalLayout {
             spacing: Theme.space-12;
-            Bobo {
+            Jinjin {
                 pose: root.pose;
                 size: 56px;
                 idle-animation: root.animate;

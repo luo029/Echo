@@ -8,7 +8,7 @@ use slint::{Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecMode
 use super::long::Long;
 use super::view::{self, Bar, Card, Kind, Pose};
 use crate::{
-    BoboPose, LongApp, LongKey, LongPart, LongRecord, LongTile, ReportBar, ReportCardData,
+    JinjinPose, LongApp, LongKey, LongPart, LongRecord, LongTile, ReportBar, ReportCardData,
     ReportCardKind, ReportLongData, ReportRow,
 };
 
@@ -30,11 +30,11 @@ fn kind(k: Kind) -> ReportCardKind {
     }
 }
 
-fn pose(p: Pose) -> BoboPose {
+fn pose(p: Pose) -> JinjinPose {
     match p {
-        Pose::Glasses => BoboPose::Glasses,
-        Pose::Wave => BoboPose::Wave,
-        Pose::Celebrate => BoboPose::Celebrate,
+        Pose::Glasses => JinjinPose::Glasses,
+        Pose::Wave => JinjinPose::Wave,
+        Pose::Celebrate => JinjinPose::Celebrate,
     }
 }
 
@@ -170,7 +170,7 @@ pub fn long_to_slint(l: Long, icons: &[(AppId, Vec<u8>)]) -> ReportLongData {
         mouse_rows: model(l.mouse_rows.into_iter().map(row).collect()),
         summary: l.summary.into(),
         signoff: l.signoff.into(),
-        bobo: pose(l.bobo),
+        jinjin: pose(l.jinjin),
         footer: l.footer.into(),
     }
 }
@@ -195,7 +195,7 @@ pub fn to_slint(c: Card) -> ReportCardData {
         bars: bars(c.bars),
         marker: c.marker,
         ticks: model(c.ticks.into_iter().map(SharedString::from).collect()),
-        bobo: pose(c.bobo),
+        jinjin: pose(c.jinjin),
         footer: c.footer.into(),
     }
 }

@@ -96,7 +96,7 @@ pub struct Long {
     pub mouse_rows: Vec<Row>,
     pub summary: String,
     pub signoff: String,
-    pub bobo: Pose,
+    pub jinjin: Pose,
     pub footer: String,
 }
 
@@ -208,9 +208,9 @@ pub fn build(i: &LongInputs) -> Long {
     let m = view::mouse(r);
     (l.mouse, l.mouse_decimals, l.mouse_unit) = (m.n1, m.n1_decimals, m.u1);
     l.mouse_rows = m.rows;
-    l.summary.clone_from(&r.bobo_line);
+    l.summary.clone_from(&r.jinjin_line);
     l.signoff = view::next_line(r.kind).to_string();
-    l.bobo = if r.kind == ReportKind::Year {
+    l.jinjin = if r.kind == ReportKind::Year {
         Pose::Celebrate
     } else {
         Pose::Glasses

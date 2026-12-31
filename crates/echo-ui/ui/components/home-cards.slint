@@ -1,12 +1,12 @@
-// 主页专用的卡片：问候区（波波 + 对话气泡）、今日屏幕时间大数字、统计卡。
+// 主页专用的卡片：问候区（金金 + 对话气泡）、今日屏幕时间大数字、统计卡。
 
 import { Theme } from "../theme.slint";
 import { Label, Icon } from "basics.slint";
 import { Card } from "card.slint";
-import { Bobo, BoboPose } from "bobo.slint";
+import { Jinjin, JinjinPose } from "jinjin.slint";
 import { TabularNumber } from "number.slint";
 
-/// 白底细描边的对话气泡，尾巴朝右（指向右侧的波波）。
+/// 白底细描边的对话气泡，尾巴朝右（指向右侧的金金）。
 component SpeechBubble {
     in property <string> text;
 
@@ -61,14 +61,14 @@ component SpeechBubble {
     }
 }
 
-/// 问候区：左边问候语 + 相处天数，右边对话气泡和招手的波波。后台未运行的提示由页面放在下方的 Callout 里。
+/// 问候区：左边问候语 + 相处天数，右边对话气泡和招手的金金。后台未运行的提示由页面放在下方的 Callout 里。
 export component Greeting {
     in property <string> title;
     in property <string> subtitle;
     in property <string> line;
-    in property <BoboPose> pose: BoboPose.wave;
-    in property <bool> show-bobo: true;
-    /// 页面可见时为 true（波波待机眨眼）
+    in property <JinjinPose> pose: JinjinPose.wave;
+    in property <bool> show-jinjin: true;
+    /// 页面可见时为 true（金金待机眨眼）
     in property <bool> animate: true;
     in property <bool> daemon-running: true;
     in property <bool> daemon-starting;
@@ -95,16 +95,16 @@ export component Greeting {
             }
         }
 
-        if root.show-bobo && root.line != "": VerticalLayout {
+        if root.show-jinjin && root.line != "": VerticalLayout {
             alignment: center;
             horizontal-stretch: 0;
             SpeechBubble { text: root.line; }
         }
 
-        if root.show-bobo: VerticalLayout {
+        if root.show-jinjin: VerticalLayout {
             alignment: end;
             horizontal-stretch: 0;
-            Bobo {
+            Jinjin {
                 pose: root.pose;
                 size: 88px;
                 idle-animation: root.animate;

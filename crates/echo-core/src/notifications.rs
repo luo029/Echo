@@ -1,7 +1,7 @@
 //! 通知历史（`notification_log` 表）：daemon 每发出一条提醒 / 仪式 / 成就通知就记一条，
 //! 通知管理页用 [`recent_notifications`] 展示「最近的通知」。
 //!
-//! 只记波波说的话（标题和正文），不涉及任何按键内容。
+//! 只记金金说的话（标题和正文），不涉及任何按键内容。
 
 use rusqlite::{Connection, params};
 

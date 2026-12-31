@@ -1,15 +1,15 @@
 // 仪式卡片（DESIGN 11.6）：早安 / 收工 / 里程碑 / 欢迎。
 //
-// - `CardFace`：卡片内容（上半部分波波 + accent-soft 底，下半部分标题、两三行内容、按钮）。
+// - `CardFace`：卡片内容（上半部分金金 + accent-soft 底，下半部分标题、两三行内容、按钮）。
 //   独立小窗和通知管理页的预览（`mini: true`，缩小版）共用它。
 // - `CardWindow`：`Echo.exe --card <kind>` 的窗口。圆角、阴影、淡入上移、置顶、不抢焦点都在
 //   Rust 侧（src/card/win.rs）用 Win32 / DWM 完成，这里只画内容。
 
 import { Theme } from "../theme.slint";
-import { Label, Icons, Button, ButtonKind, IconButton, Bobo, BoboPose } from "../components.slint";
+import { Label, Icons, Button, ButtonKind, IconButton, Jinjin, JinjinPose } from "../components.slint";
 
 export component CardFace {
-    in property <BoboPose> pose: BoboPose.wave;
+    in property <JinjinPose> pose: JinjinPose.wave;
     in property <string> title;
     /// 两三行内容，用 `\n` 分行
     in property <string> body;
@@ -19,7 +19,7 @@ export component CardFace {
     in property <string> link-text;
     /// 预览用的缩小版：尺寸约为原来的 70%，按钮不可点
     in property <bool> mini;
-    /// 波波待机眨眼
+    /// 金金待机眨眼
     in property <bool> animate: true;
     /// 鼠标悬停（显示右上角的关闭按钮）
     in property <bool> hovered;
@@ -43,7 +43,7 @@ export component CardFace {
         clicked => { root.open-main(); }
     }
 
-    // 上半部分：波波放在浅强调色底上
+    // 上半部分：金金放在浅强调色底上
     Rectangle {
         x: 0;
         y: 0;
@@ -51,7 +51,7 @@ export component CardFace {
         height: root.art-height;
         background: Theme.accent-soft;
 
-        Bobo {
+        Jinjin {
             x: (parent.width - self.width) / 2;
             y: parent.height - self.height - (root.mini ? Theme.space-12 : Theme.space-16);
             pose: root.pose;
@@ -124,7 +124,7 @@ export component CardFace {
 
 /// `Echo.exe --card <kind>` 的窗口（360×420）。数据由 Rust 填入，交互通过回调交回。
 export component CardWindow inherits Window {
-    in property <BoboPose> pose: BoboPose.wave;
+    in property <JinjinPose> pose: JinjinPose.wave;
     in property <string> card-title;
     in property <string> body;
     in property <string> button-text;

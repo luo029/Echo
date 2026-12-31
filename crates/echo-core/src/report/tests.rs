@@ -72,10 +72,10 @@ fn weekly_report_has_every_card() {
     assert_eq!(r.keyboard.top_key_name, Some("空格"));
     assert_eq!(r.keyboard.top_shortcut, Some(("Ctrl+Z".to_string(), 33)));
     assert!(!r.mouse_line.is_empty());
-    assert!(r.bobo_line.starts_with("这一周"));
+    assert!(r.jinjin_line.starts_with("这一周"));
     // 同一份报告生成两次，文案一样
     let again = weekly_report(db.conn(), date!(2026 - 12 - 07), DayStart::default(), &TZ).unwrap();
-    assert_eq!(again.bobo_line, r.bobo_line);
+    assert_eq!(again.jinjin_line, r.jinjin_line);
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn monthly_and_yearly() {
     assert_eq!(m.daily.len(), 31);
     assert_eq!(m.total_secs, 555 * 60);
     assert_eq!(report_title(&m), "2026 年 12 月");
-    assert!(m.bobo_line.starts_with("这个月"));
+    assert!(m.jinjin_line.starts_with("这个月"));
     let y = yearly_report(db.conn(), 2026, DayStart::default(), &TZ).unwrap();
     assert_eq!(y.daily.len(), 365);
     assert_eq!(y.total_secs, 555 * 60);
@@ -117,7 +117,7 @@ fn monthly_and_yearly() {
     assert_eq!(empty.total_secs, 0);
     assert!(empty.busiest_day.is_none() && empty.latest_use.is_none());
     assert!(empty.top_apps.is_empty());
-    assert!(empty.bobo_line.contains("没怎么见面"));
+    assert!(empty.jinjin_line.contains("没怎么见面"));
 }
 
 #[test]

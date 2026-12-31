@@ -3,7 +3,7 @@
 //! - AUMID `Echo.App` 由安装包写在开始菜单快捷方式上；daemon 启动时也调用了
 //!   `SetCurrentProcessExplicitAppUserModelID`。**没有这个快捷方式时 `Show` 不报错但什么也不显示**，
 //!   所以 Toast 只能在安装后验证（见 docs/spikes.md S4）。
-//! - 波波插画用 `appLogoOverride`，图片必须是磁盘路径：启动时把嵌入的 PNG 释放到 `%LOCALAPPDATA%\Echo\cache\`。
+//! - 金金插画用 `appLogoOverride`，图片必须是磁盘路径：启动时把嵌入的 PNG 释放到 `%LOCALAPPDATA%\Echo\cache\`。
 //! - 点击 Toast 本身和按钮都走**协议激活**（`activationType="protocol"`，`echo://...`），
 //!   由 Windows 启动 `Echo.exe "echo://..."`；daemon 不需要 COM 激活器，也不用常驻回调。
 //! - 所有错误都吞掉并记日志，Toast 失败绝不影响采集。
@@ -20,30 +20,30 @@ pub const AUMID: &str = "Echo.App";
 /// 嵌入的插画（@1x，约 120 px，Toast 头像位 48 px × 最高 250% 缩放够用）。
 const ART: [(&str, &[u8]); 4] = [
     (
-        "bobo-tea",
-        include_bytes!("../../../assets/illustrations/bobo-tea.png"),
+        "jinjin-tea",
+        include_bytes!("../../../assets/illustrations/jinjin-tea.png"),
     ),
     (
-        "bobo-blanket",
-        include_bytes!("../../../assets/illustrations/bobo-blanket.png"),
+        "jinjin-blanket",
+        include_bytes!("../../../assets/illustrations/jinjin-blanket.png"),
     ),
     (
-        "bobo-celebrate",
-        include_bytes!("../../../assets/illustrations/bobo-celebrate.png"),
+        "jinjin-celebrate",
+        include_bytes!("../../../assets/illustrations/jinjin-celebrate.png"),
     ),
     (
-        "bobo-wave",
-        include_bytes!("../../../assets/illustrations/bobo-wave.png"),
+        "jinjin-wave",
+        include_bytes!("../../../assets/illustrations/jinjin-wave.png"),
     ),
 ];
 
 /// 文案里的插画名 → 嵌入的 4 张之一（只嵌 4 张以控制体积）。
 pub fn art_for(illustration: &str) -> &'static str {
     match illustration {
-        "bobo-tea" | "bobo-glasses" | "bobo-idle" => "bobo-tea",
-        "bobo-blanket" | "bobo-nap" => "bobo-blanket",
-        "bobo-celebrate" | "bobo-surprised" => "bobo-celebrate",
-        _ => "bobo-wave",
+        "jinjin-tea" | "jinjin-glasses" | "jinjin-idle" => "jinjin-tea",
+        "jinjin-blanket" | "jinjin-nap" => "jinjin-blanket",
+        "jinjin-celebrate" | "jinjin-surprised" => "jinjin-celebrate",
+        _ => "jinjin-wave",
     }
 }
 
@@ -207,7 +207,7 @@ mod tests {
             tag: "sedentary",
             title: "歇一会儿 <吧>",
             body: "第一行 & 更多\n第二行\n第三行",
-            illustration: "bobo-glasses",
+            illustration: "jinjin-glasses",
             launch: "echo://open/home".into(),
             actions: vec![
                 Action::Protocol {
@@ -219,11 +219,11 @@ mod tests {
                 },
             ],
         };
-        let x = build_xml(&t, Some(r"C:\Users\a b\Echo\cache\bobo-tea.png"));
+        let x = build_xml(&t, Some(r"C:\Users\a b\Echo\cache\jinjin-tea.png"));
         assert!(x.starts_with(r#"<toast launch="echo://open/home" activationType="protocol">"#));
         assert!(x.contains("<text>歇一会儿 &lt;吧&gt;</text>"));
         assert!(x.contains("<text>第一行 &amp; 更多</text><text>第二行 · 第三行</text>"));
-        assert!(x.contains(r#"src="file:///C:/Users/a b/Echo/cache/bobo-tea.png""#));
+        assert!(x.contains(r#"src="file:///C:/Users/a b/Echo/cache/jinjin-tea.png""#));
         assert!(x.contains(r#"arguments="echo://snooze/sedentary?minutes=10&amp;x=1""#));
         assert!(x.contains(r#"activationType="system" arguments="dismiss""#));
         assert!(x.ends_with("</actions></toast>"));
@@ -231,9 +231,9 @@ mod tests {
 
     #[test]
     fn art_mapping_covers_all_copy() {
-        assert_eq!(art_for("bobo-glasses"), "bobo-tea");
-        assert_eq!(art_for("bobo-nap"), "bobo-blanket");
-        assert_eq!(art_for("whatever"), "bobo-wave");
+        assert_eq!(art_for("jinjin-glasses"), "jinjin-tea");
+        assert_eq!(art_for("jinjin-nap"), "jinjin-blanket");
+        assert_eq!(art_for("whatever"), "jinjin-wave");
         for (name, bytes) in ART {
             assert_eq!(art_for(name), name);
             assert_eq!(&bytes[1..4], b"PNG");

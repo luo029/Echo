@@ -6,7 +6,7 @@
 import { Theme, Layout } from "../theme.slint";
 import { Page, Router } from "../router.slint";
 import {
-    ScrollView, PageHeader, EmptyState, Button, ButtonKind, IconButton, Icons, Label, BoboPose,
+    ScrollView, PageHeader, EmptyState, Button, ButtonKind, IconButton, Icons, Label, JinjinPose,
     SegmentedControl, SkeletonBlock
 } from "../components.slint";
 import {
@@ -191,7 +191,7 @@ export component ReportPage {
             }
 
             if !ReportData.loading && ReportData.cards.length == 0: EmptyState {
-                pose: ReportData.locked ? BoboPose.glasses : BoboPose.empty;
+                pose: ReportData.locked ? JinjinPose.glasses : JinjinPose.empty;
                 title: ReportData.empty-title;
                 message: ReportData.empty-text;
                 animate: root.active;

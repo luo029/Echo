@@ -1,12 +1,12 @@
 // 主页（DESIGN.md 11.1）。数据和回调放在 `HomeData`，Rust 侧在 src/pages/home.rs 的 `setup()` 里接线。
 //
-// 自上而下：问候区（波波 + 今日一句）→ 今日屏幕时间（大数字 + 环比 + 24 小时色带）→ 输入统计栏 →
+// 自上而下：问候区（金金 + 今日一句）→ 今日屏幕时间（大数字 + 环比 + 24 小时色带）→ 输入统计栏 →
 // 最常用应用 + 本周 → 入口卡片（有内容时才显示）。今天还没有数据时显示空状态。
 // 正文宽 < 880（Layout.compact）时卡片用紧凑内边距，「最常用应用」和「本周」改为上下排列。
 
 import { Theme, Layout } from "../theme.slint";
 import { Page, Router } from "../router.slint";
-import { ScrollView, EmptyState, SkeletonBlock, Card, EntryCard, Callout, Chip, Button, ButtonKind, Icons, Label, VDivider, BoboPose } from "../components.slint";
+import { ScrollView, EmptyState, SkeletonBlock, Card, EntryCard, Callout, Chip, Button, ButtonKind, Icons, Label, VDivider, JinjinPose } from "../components.slint";
 import { TimelineSegment } from "../components/timeline.slint";
 import { HomeWeekDay, HomeAppRow, TimelineBand, WeekBars, AppRankRow } from "../components/home-charts.slint";
 import { Greeting, ScreenTimeValue, StatCard } from "../components/home-cards.slint";
@@ -21,8 +21,8 @@ export global HomeData {
     // 问候区
     in-out property <string> greeting;
     in-out property <string> together;
-    in-out property <BoboPose> bobo-pose: BoboPose.wave;
-    in-out property <string> bobo-line;
+    in-out property <JinjinPose> jinjin-pose: JinjinPose.wave;
+    in-out property <string> jinjin-line;
     /// daemon 是否在运行（管道连得上）；没运行时显示「后台记录未运行」和启动按钮
     in-out property <bool> daemon-running: true;
     in-out property <bool> daemon-starting;
@@ -193,10 +193,10 @@ export component HomePage {
         Greeting {
             title: HomeData.greeting;
             subtitle: HomeData.together;
-            line: HomeData.bobo-line;
-            pose: HomeData.bobo-pose;
-            // 每个视图最多一只波波：空状态时由空状态插画出场
-            show-bobo: HomeData.loading || HomeData.has-data;
+            line: HomeData.jinjin-line;
+            pose: HomeData.jinjin-pose;
+            // 每个视图最多一只金金：空状态时由空状态插画出场
+            show-jinjin: HomeData.loading || HomeData.has-data;
             animate: root.active;
             daemon-running: HomeData.daemon-running;
             daemon-starting: HomeData.daemon-starting;

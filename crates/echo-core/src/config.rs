@@ -267,7 +267,7 @@ impl Sync {
 
 // ---------------------------------------------------------------- 外观
 
-/// 强调色预设（DESIGN.md 1.2）。波波的颜色固定，不受它影响。
+/// 强调色预设（DESIGN.md 1.2）。金金的颜色固定，不受它影响。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum AccentPreset {
     /// 杏橘（默认）

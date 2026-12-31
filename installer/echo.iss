@@ -61,7 +61,7 @@ OutputBaseFilename=Echo-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 
-; 外观：现代向导 + 波波插画（由 tools/icon-gen 的 wizard 子命令生成，纸白底）
+; 外观：现代向导 + 金金插画（由 tools/icon-gen 的 wizard 子命令生成，纸白底）
 WizardStyle=modern
 DisableWelcomePage=no
 WizardImageFile=wizard-image.bmp,wizard-image@2x.bmp

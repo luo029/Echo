@@ -79,7 +79,7 @@ pub(super) fn week_report() -> Report {
             mouse_mm: 1_234_567,
         },
         mouse_line: String::new(),
-        bobo_line: "这一周，我们一起度过了 11 小时 50 分".into(),
+        jinjin_line: "这一周，我们一起度过了 11 小时 50 分".into(),
     }
 }
 
@@ -95,7 +95,7 @@ fn build(r: &Report, period: ReportPeriod) -> Vec<view::Card> {
 }
 
 #[test]
-fn week_has_eight_cards_and_bobo_at_most_twice() {
+fn week_has_eight_cards_and_jinjin_at_most_twice() {
     let r = week_report();
     let cards = build(&r, ReportPeriod::Week(r.first));
     let kinds: Vec<Kind> = cards.iter().map(|c| c.kind).collect();
@@ -112,8 +112,8 @@ fn week_has_eight_cards_and_bobo_at_most_twice() {
             Kind::Summary
         ]
     );
-    assert_eq!(cards[0].bobo, Pose::Glasses);
-    assert_eq!(cards[7].bobo, Pose::Wave);
+    assert_eq!(cards[0].jinjin, Pose::Glasses);
+    assert_eq!(cards[7].jinjin, Pose::Wave);
     assert_eq!(cards[1].index, "2 / 8");
     assert_eq!(cards[1].footer, "周报 · 11 月 30 日 – 12 月 6 日");
     // 10 月 1 日（周四）所在周是第 1 周，11 月 30 日那周是第 10 周
@@ -182,7 +182,7 @@ fn year_adds_highlights_and_monthly_bars() {
     let cards = build(&r, ReportPeriod::Year(2026));
     assert_eq!(cards.len(), 9);
     assert_eq!(cards[1].kind, Kind::Highlights);
-    assert_eq!(cards[8].bobo, Pose::Celebrate);
+    assert_eq!(cards[8].jinjin, Pose::Celebrate);
     assert_eq!(cards[0].detail, "这是我们一起的第 1 年");
     let bars = view_charts::bars(&r);
     assert_eq!(bars.len(), 12);

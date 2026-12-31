@@ -71,7 +71,7 @@ fn view(s: &DaySummary, names: &HashMap<AppId, String>) -> HomeView {
         days_together: 42,
         daemon_running: true,
         names,
-        bobo_line: "你好".into(),
+        jinjin_line: "你好".into(),
     })
 }
 

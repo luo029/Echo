@@ -3,13 +3,13 @@
 // 同一套卡片组件既用于界面里的报告页（pages/report.slint），也用于 `--render-report` 子进程离屏出图，
 // 所以卡片只通过 `card: ReportCardData` 拿数据，不读任何页面全局。
 
-import { BoboPose } from "bobo.slint";
+import { JinjinPose } from "jinjin.slint";
 
-export { BoboPose }
+export { JinjinPose }
 
 /// 每张卡片一个主题。
 export enum ReportCardKind {
-    cover,       // 封面：波波（戴眼镜）+ 期间 +「这是我们一起的第 N 周」
+    cover,       // 封面：金金（戴眼镜）+ 期间 +「这是我们一起的第 N 周」
     highlights,  // 年度回响专属：这一年的高光
     total,       // 总时长与对比
     apps,        // 最爱应用 Top 3
@@ -17,7 +17,7 @@ export enum ReportCardKind {
     latest,      // 最晚的一次
     keyboard,    // 键盘之最
     mouse,       // 鼠标里程换算
-    summary,     // 波波的总结
+    summary,     // 金金的总结
 }
 
 /// 卡片里的一行（应用、统计项、键盘之最）。
@@ -64,7 +64,7 @@ export struct ReportCardData {
     detail: string,
     /// 中性的环比标签（空串不显示）
     chip: string,
-    /// 换算 / 波波说的话
+    /// 换算 / 金金说的话
     note: string,
     rows: [ReportRow],
     bars: [ReportBar],
@@ -72,7 +72,7 @@ export struct ReportCardData {
     marker: float,
     /// 轨道两端 / 中间的刻度文字
     ticks: [string],
-    bobo: BoboPose,
+    jinjin: JinjinPose,
     /// 底部左侧：「周报 · 11 月 30 日 – 12 月 6 日」
     footer: string,
 }
@@ -180,7 +180,7 @@ export struct ReportLongData {
 
     summary: string,
     signoff: string,
-    bobo: BoboPose,
+    jinjin: JinjinPose,
     /// 「Echo · 周报 · 生成于 2026 年 12 月 12 日」
     footer: string,
 }

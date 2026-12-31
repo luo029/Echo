@@ -14,7 +14,7 @@ use echo_core::reminder::ritual::{self, MorningCard, WrapUpCard};
 use echo_core::stats;
 use time::Date;
 
-use crate::BoboPose;
+use crate::JinjinPose;
 
 /// `Echo.exe --card <kind> [--day D] [--recap D] [--weekly D] [--achievement ID]`
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,14 +100,14 @@ pub fn build(
                     title: "今日回响".into(),
                     body: "今天辛苦了，早点休息".into(),
                     button: "收工啦",
-                    illustration: "bobo-tea",
+                    illustration: "jinjin-tea",
                 });
-            from_message(msg, "bobo-tea", "home")
+            from_message(msg, "jinjin-tea", "home")
         }
         CardKind::Milestone => {
             let def = args.achievement.as_deref().and_then(achievements::find);
             CardContent {
-                illustration: "bobo-celebrate",
+                illustration: "jinjin-celebrate",
                 title: def.map_or_else(|| "新的里程碑".into(), |d| d.name.to_string()),
                 body: match def {
                     Some(d) => format!("{}\n这一天值得被记住，谢谢你一路带着我", d.description),
@@ -121,8 +121,8 @@ pub fn build(
             }
         }
         CardKind::Welcome => CardContent {
-            illustration: "bobo-wave",
-            title: "你好，我是波波".into(),
+            illustration: "jinjin-wave",
+            title: "你好，我是金金".into(),
             body: "从今天起，我会安静地记下你和这台电脑的每一天\n所有数据只存在这台电脑上，按键只计数，不记内容"
                 .into(),
             button: "认识一下".into(),
@@ -182,7 +182,7 @@ fn morning(
             title: echo_core::convert::lines::greeting(now, tz).to_string(),
             body: echo_core::convert::lines::days_together_line(days_together),
             button: "开始今天",
-            illustration: "bobo-wave",
+            illustration: "jinjin-wave",
         });
     // 昨天已经收工（没有补回顾）时，用一句话回顾昨天
     if args.recap.is_none()
@@ -190,7 +190,7 @@ fn morning(
     {
         msg.body = format!("{}\n{line}", msg.body);
     }
-    let mut c = from_message(msg, "bobo-wave", "home");
+    let mut c = from_message(msg, "jinjin-wave", "home");
     if args.weekly.is_some() {
         c.link = "上周周报已生成".into();
         c.link_page = "report/weekly".into();
@@ -230,22 +230,22 @@ fn festival_today(
     festival::festival_for(day, birthday, installed)
 }
 
-/// 插画名 → 波波姿势（未知的按待机）。
-pub fn pose(illustration: &str) -> BoboPose {
+/// 插画名 → 金金姿势（未知的按待机）。
+pub fn pose(illustration: &str) -> JinjinPose {
     match illustration {
-        "bobo-wave" => BoboPose::Wave,
-        "bobo-empty" => BoboPose::Empty,
-        "bobo-celebrate" => BoboPose::Celebrate,
-        "bobo-glasses" => BoboPose::Glasses,
-        "bobo-nap" => BoboPose::Nap,
-        "bobo-surprised" => BoboPose::Surprised,
-        "bobo-tea" => BoboPose::Tea,
-        "bobo-blanket" => BoboPose::Blanket,
-        "bobo-newyear" => BoboPose::Newyear,
-        "bobo-birthday" => BoboPose::Birthday,
-        "bobo-1024" => BoboPose::Coder,
-        "bobo-anniversary" => BoboPose::Anniversary,
-        _ => BoboPose::Idle,
+        "jinjin-wave" => JinjinPose::Wave,
+        "jinjin-empty" => JinjinPose::Empty,
+        "jinjin-celebrate" => JinjinPose::Celebrate,
+        "jinjin-glasses" => JinjinPose::Glasses,
+        "jinjin-nap" => JinjinPose::Nap,
+        "jinjin-surprised" => JinjinPose::Surprised,
+        "jinjin-tea" => JinjinPose::Tea,
+        "jinjin-blanket" => JinjinPose::Blanket,
+        "jinjin-newyear" => JinjinPose::Newyear,
+        "jinjin-birthday" => JinjinPose::Birthday,
+        "jinjin-1024" => JinjinPose::Coder,
+        "jinjin-anniversary" => JinjinPose::Anniversary,
+        _ => JinjinPose::Idle,
     }
 }
 
@@ -289,7 +289,7 @@ mod tests {
             let c = build(&a, None, &cfg, 1_765_000_000, &SystemTz);
             assert!(!c.title.is_empty() && !c.button.is_empty(), "{k:?}");
             assert!(c.body.lines().count() <= MAX_LINES);
-            assert_ne!(pose(c.illustration), BoboPose::Idle);
+            assert_ne!(pose(c.illustration), JinjinPose::Idle);
         }
         let m = build(&CardArgs::new(CardKind::Morning), None, &cfg, 0, &SystemTz);
         assert_eq!(m.button, "开始今天");
@@ -305,11 +305,11 @@ mod tests {
             a.day = daytime::parse_day_key(day);
             build(&a, None, config, 1_765_000_000, &SystemTz).illustration
         };
-        assert_ne!(card("2025-06-25", &cfg), "bobo-birthday");
-        assert_eq!(card("2025-07-25", &cfg), "bobo-birthday");
-        assert_eq!(card("2026-07-14", &cfg), "bobo-birthday");
+        assert_ne!(card("2025-06-25", &cfg), "jinjin-birthday");
+        assert_eq!(card("2025-07-25", &cfg), "jinjin-birthday");
+        assert_eq!(card("2026-07-14", &cfg), "jinjin-birthday");
         cfg.rituals.holidays = false;
-        assert_ne!(card("2026-07-14", &cfg), "bobo-birthday");
+        assert_ne!(card("2026-07-14", &cfg), "jinjin-birthday");
     }
 
     #[test]

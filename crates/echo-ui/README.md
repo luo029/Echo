@@ -38,7 +38,7 @@ src/fonts.rs          嵌入字体注册（HarmonyOS Sans SC 齐全才用，否�
 1. `ui/pages/screen.slint`
    - 在 `ui/pages/screen-data.slint` 的 `export global ScreenData { ... }` 里加属性和回调（数据从 Rust 进来，交互通过回调出去）。
    - `ScreenPage` 里用 `ScreenData.xxx` 渲染；外层是 `ScrollView`，第一个子元素是 `PageHeader`。
-   - `in property <bool> active` 表示页面是否在前台，用它暂停动画（如 `Bobo { idle-animation: root.active; }`）。
+   - `in property <bool> active` 表示页面是否在前台，用它暂停动画（如 `Jinjin { idle-animation: root.active; }`）。
 2. `src/pages/screen.rs`
    - `setup` 里设初值、挂 `ScreenData` 的回调；耗时查询放在 `ctx.on_page_shown(|page| ...)` 里，页面切到前台时再做。
    - 查数据库：`ctx.with_db(|db| ...)`，返回 `None` 表示还没有数据库（显示空状态）。
@@ -51,7 +51,7 @@ src/fonts.rs          嵌入字体注册（HarmonyOS Sans SC 齐全才用，否�
 硬性规则：
 
 - 不写字面色值、字号、圆角、时长，一律用 `Theme.*`（颜色只能出现在 `theme.slint`）。
-- 只有波波可以弹跳；界面动画用 `Theme.ease`，位移动画时长用 `Theme.move-*`（系统关闭动画时为 0）。
+- 只有金金可以弹跳；界面动画用 `Theme.ease`，位移动画时长用 `Theme.move-*`（系统关闭动画时为 0）。
 - 图片、图标用 `@image-url`（编译进 exe）；图标走 `Icons.<名字>`，新图标先放 `assets/icons/` 再在 `icons.slint` 登记。
 - 应用颜色用 `Theme.data-color(app-id)`（Rust 侧 `theme::data_color_index`），保证同一应用在所有图表里同色。
 
@@ -76,8 +76,8 @@ src/fonts.rs          嵌入字体注册（HarmonyOS Sans SC 齐全才用，否�
 | `ScrollView` | 页面滚动容器，自带竖排布局；`spacing`、`inset-top/bottom/x`、`max-content-width`；6px 滚动条只在悬停 / 滚动时出现 |
 | `PageHeader` | 页面标题 `title` + `subtitle`，二级页提供 `back-label` 与 `back()`，右侧可放子元素 |
 | `TabularNumber` | 大数字：`value`、`decimals`、`group-thousands`、`style`；逐位定宽，变化时 400ms 滚动 |
-| `Bobo` | `pose: BoboPose.*`、`size`、`idle-animation`（4–6 秒眨眼）、`interactive`（点击弹跳） |
-| `EmptyState` | 波波 + 标题 + 说明 + 可选按钮（`action-text` / `action()`） |
+| `Jinjin` | `pose: JinjinPose.*`、`size`、`idle-animation`（4–6 秒眨眼）、`interactive`（点击弹跳） |
+| `EmptyState` | 金金 + 标题 + 说明 + 可选按钮（`action-text` / `action()`） |
 | `SkeletonBlock` | 骨架屏占位块：首次加载时按真实版式摆放，轻微呼吸（减少动画时静止）；放在 `surface-2` 底上时设 `on-muted` |
 | `NavItem` / `TitleBar` | 侧边栏项（`motion: NavMotion.*` 悬停微动效）、标题栏（框架内部使用）；选中底色是侧边栏共享的滑动指示块 |
 

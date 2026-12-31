@@ -82,7 +82,7 @@ pub struct Card {
     pub bars: Vec<Bar>,
     pub marker: f32,
     pub ticks: Vec<String>,
-    pub bobo: Pose,
+    pub jinjin: Pose,
     pub footer: String,
 }
 
@@ -245,7 +245,7 @@ fn cover(i: &Inputs) -> Card {
     c.hero_text = i.period.label(i.today);
     c.detail = together_line(i.period, i.since);
     c.note = "你和 Windows 的每一天，都值得被记住。".into();
-    c.bobo = Pose::Glasses;
+    c.jinjin = Pose::Glasses;
     c
 }
 
@@ -419,10 +419,10 @@ pub(super) fn mouse(r: &Report) -> Card {
 }
 
 fn summary(r: &Report) -> Card {
-    let mut c = Card::new(Kind::Summary, "波波的总结");
-    c.hero_text = r.bobo_line.clone();
+    let mut c = Card::new(Kind::Summary, "金金的总结");
+    c.hero_text = r.jinjin_line.clone();
     c.note = next_line(r.kind).into();
-    c.bobo = if r.kind == ReportKind::Year {
+    c.jinjin = if r.kind == ReportKind::Year {
         Pose::Celebrate
     } else {
         Pose::Wave

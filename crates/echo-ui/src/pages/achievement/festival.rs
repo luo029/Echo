@@ -11,10 +11,10 @@ use slint::ComponentHandle;
 use time::Date;
 
 use crate::app::AppCtx;
-use crate::{AppWindow, BirthdayData, BoboPose};
+use crate::{AppWindow, BirthdayData, JinjinPose};
 
-/// 节日当天：(节日插画, 波波的节日文案)
-type Festive = Option<(BoboPose, String)>;
+/// 节日当天：(节日插画, 金金的节日文案)
+type Festive = Option<(JinjinPose, String)>;
 
 thread_local! {
     /// 当天的结果（换天、改生日后重新算）
@@ -23,18 +23,18 @@ thread_local! {
 
 use crate::clock::now_unix;
 
-/// 插画名 → 波波姿势（与 `echo_core::festival` 的插画名一致）。
-fn pose(illustration: &str) -> BoboPose {
+/// 插画名 → 金金姿势（与 `echo_core::festival` 的插画名一致）。
+fn pose(illustration: &str) -> JinjinPose {
     match illustration {
-        "bobo-newyear" => BoboPose::Newyear,
-        "bobo-birthday" => BoboPose::Birthday,
-        "bobo-1024" => BoboPose::Coder,
-        "bobo-anniversary" => BoboPose::Anniversary,
-        _ => BoboPose::Celebrate,
+        "jinjin-newyear" => JinjinPose::Newyear,
+        "jinjin-birthday" => JinjinPose::Birthday,
+        "jinjin-1024" => JinjinPose::Coder,
+        "jinjin-anniversary" => JinjinPose::Anniversary,
+        _ => JinjinPose::Celebrate,
     }
 }
 
-/// 今天是节日时返回（节日插画, 波波的节日文案）；关闭了「节日彩蛋」或不是节日返回 `None`。
+/// 今天是节日时返回（节日插画, 金金的节日文案）；关闭了「节日彩蛋」或不是节日返回 `None`。
 pub fn today(ctx: &AppCtx) -> Festive {
     if !ctx.config().rituals.holidays {
         return None;
