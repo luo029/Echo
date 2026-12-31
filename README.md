@@ -6,18 +6,18 @@
 
 **你和 Windows 的每一天，都值得被记住。**
 
-[![Release](https://img.shields.io/github/v/release/Mystic-Stars/echo)](https://github.com/Mystic-Stars/echo/releases)
+[![Release](https://img.shields.io/github/v/release/luo029/Echo)](https://github.com/luo029/Echo/releases)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%201903%2B%20%2F%2011-0078D4)](https://github.com/Mystic-Stars/echo)
-[![CI](https://github.com/Mystic-Stars/echo/actions/workflows/ci.yml/badge.svg)](https://github.com/Mystic-Stars/echo/actions/workflows/ci.yml)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%201903%2B%20%2F%2011-0078D4)](https://github.com/luo029/Echo)
+[![CI](https://github.com/luo029/Echo/actions/workflows/ci.yml/badge.svg)](https://github.com/luo029/Echo/actions/workflows/ci.yml)
 
-[下载安装](https://github.com/Mystic-Stars/echo/releases) · [官网](https://mystic-stars.github.io/echo) · [问题反馈](https://github.com/Mystic-Stars/echo/issues)
+[下载安装](https://github.com/luo029/Echo/releases) · [官网](https://luo029.github.io/Echo) · [问题反馈](https://github.com/luo029/Echo/issues)
 
 </div>
 
 ## 安装
 
-1. 前往 [Releases](https://github.com/Mystic-Stars/echo/releases) 下载最新的 `Echo-Setup-<版本>.exe`（可用 `SHA256SUMS.txt` 校验）
+1. 前往 [Releases](https://github.com/luo029/Echo/releases) 下载最新的 `Echo-Setup-<版本>.exe`（可用 `SHA256SUMS.txt` 校验）
 2. 双击运行，按向导完成安装——按用户安装，不需要管理员权限
 3. 安装完成后 Echo 自动在后台运行（托盘图标），从开始菜单打开界面
 
@@ -123,7 +123,7 @@
 
 Echo 使用 Rust + [Slint](https://slint.dev) 构建。构建命令、目录结构和提交规范见 [CLAUDE.md](CLAUDE.md)，
 技术方案见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，当前进度与发布计划见 [docs/ROADMAP.md](docs/ROADMAP.md)。
-欢迎到 [Issues](https://github.com/Mystic-Stars/echo/issues) 反馈问题和建议。
+欢迎到 [Issues](https://github.com/luo029/Echo/issues) 反馈问题和建议。
 
 ## 致谢与许可
 

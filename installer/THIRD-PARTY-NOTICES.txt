@@ -59,7 +59,7 @@ See https://sqlite.org/copyright.html
 阿里云盘、夸克网盘、天翼云盘、中国移动云盘和腾讯微云的图标来自对应的服务网站，
 仅用于辨认同步目标。相关商标和图标归各服务商所有。
 Provider logos belong to their respective owners and identify the selected storage service.
-https://github.com/Mystic-Stars/echo/blob/main/assets/providers/README.md
+https://github.com/luo029/Echo/blob/main/assets/providers/README.md
 
 
 ------------------------------------------------------------------------

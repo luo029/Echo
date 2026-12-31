@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const REPO = "https://github.com/Mystic-Stars/echo";
+export const REPO = "https://github.com/luo029/Echo";
 export const RELEASES = `${REPO}/releases`;
 export const ISSUES = `${REPO}/issues`;
 
@@ -16,7 +16,7 @@ async function fetchLatest(): Promise<Latest | null> {
   if (process.env.ECHO_SITE_OFFLINE) return null;
   const token = process.env.GITHUB_TOKEN;
   try {
-    const res = await fetch("https://api.github.com/repos/Mystic-Stars/echo/releases/latest", {
+    const res = await fetch("https://api.github.com/repos/luo029/Echo/releases/latest", {
       headers: {
         Accept: "application/vnd.github+json",
         "User-Agent": "echo-website-build",

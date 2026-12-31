@@ -10,11 +10,11 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 /// 发布仓库（owner/name）。
-pub const REPO: &str = "Mystic-Stars/echo";
+pub const REPO: &str = "luo029/Echo";
 /// 最新正式版（GitHub 不把预发布版本当作 latest）。
-pub const LATEST_API: &str = "https://api.github.com/repos/Mystic-Stars/echo/releases/latest";
+pub const LATEST_API: &str = "https://api.github.com/repos/luo029/Echo/releases/latest";
 /// 发布页（「查看更新内容」）。
-pub const RELEASES_PAGE: &str = "https://github.com/Mystic-Stars/echo/releases";
+pub const RELEASES_PAGE: &str = "https://github.com/luo029/Echo/releases";
 /// 后台自动检查的最小间隔。
 pub const CHECK_INTERVAL_SECS: i64 = 20 * 3600;
 /// `<data_dir>\update.json`
@@ -251,12 +251,12 @@ mod tests {
     }
 
     const SAMPLE: &str = r#"{
-        "tag_name": "v9.1.0", "html_url": "https://github.com/Mystic-Stars/echo/releases/tag/v9.1.0",
+        "tag_name": "v9.1.0", "html_url": "https://github.com/luo029/Echo/releases/tag/v9.1.0",
         "body": "- 修复", "draft": false, "prerelease": false,
         "assets": [
             {"name": "SHA256SUMS.txt", "browser_download_url": "https://x/s", "size": 10},
             {"name": "Echo-Setup-9.1.0.exe",
-             "browser_download_url": "https://github.com/Mystic-Stars/echo/releases/download/v9.1.0/Echo-Setup-9.1.0.exe",
+             "browser_download_url": "https://github.com/luo029/Echo/releases/download/v9.1.0/Echo-Setup-9.1.0.exe",
              "size": 4200000,
              "digest": "sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789"}
         ]}"#;

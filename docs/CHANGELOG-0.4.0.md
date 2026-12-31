@@ -8,7 +8,7 @@
 - 可以合并各台设备的每日使用汇总、成就和部分外观与提醒设置。合并前保留本机快照，可在设置中回滚。生日、记录范围、字体和手柄统计留在本机。
 - **请使用私有目录。** 远端 JSON 可读，包含应用名、前台起止时间和键鼠计数。本机登录凭据由 Windows DPAPI 保护，远端文件没有端到端加密。普通 FTP 和 HTTP 会明文传输，建议优先选用 HTTPS 或 FTPS。
 
-各渠道的登录方式、同步范围和停用后的数据处理见[多端同步说明](https://github.com/Mystic-Stars/echo/blob/v0.4.0/docs/SYNC.md)。
+各渠道的登录方式、同步范围和停用后的数据处理见[多端同步说明](https://github.com/luo029/Echo/blob/v0.4.0/docs/SYNC.md)。
 
 ## 看看时间花在哪里
 
@@ -26,6 +26,6 @@
 - 安装包适用于 Windows 10 1903 及以上版本和 Windows 11 的 x64 设备，可直接覆盖安装。启动后会将数据库升级到第 5 版。建议升级前先退出界面和后台，备份 `%LOCALAPPDATA%\Echo` 数据目录。旧版无法直接打开升级后的数据库。
 - 可下载 `SHA256SUMS.txt` 核对安装包。手柄统计也可通过 Echo JSON 导出和合并导入。
 
-感谢 [likou123](https://github.com/likou123)（[#21](https://github.com/Mystic-Stars/echo/pull/21)）、[jdysw](https://github.com/jdysw)（[#25](https://github.com/Mystic-Stars/echo/pull/25)、[#26](https://github.com/Mystic-Stars/echo/pull/26)、[#28](https://github.com/Mystic-Stars/echo/pull/28)、[#30](https://github.com/Mystic-Stars/echo/pull/30)）、[1eakkkk](https://github.com/1eakkkk)（[#32](https://github.com/Mystic-Stars/echo/pull/32)）、[Lumid0uce](https://github.com/Lumid0uce)（[#34](https://github.com/Mystic-Stars/echo/pull/34)、[#43](https://github.com/Mystic-Stars/echo/pull/43)、[#44](https://github.com/Mystic-Stars/echo/pull/44)）和 [Skatoul](https://github.com/Skatoul)（[#36](https://github.com/Mystic-Stars/echo/pull/36)）的贡献。
+感谢 [likou123](https://github.com/likou123)（[#21](https://github.com/luo029/Echo/pull/21)）、[jdysw](https://github.com/jdysw)（[#25](https://github.com/luo029/Echo/pull/25)、[#26](https://github.com/luo029/Echo/pull/26)、[#28](https://github.com/luo029/Echo/pull/28)、[#30](https://github.com/luo029/Echo/pull/30)）、[1eakkkk](https://github.com/1eakkkk)（[#32](https://github.com/luo029/Echo/pull/32)）、[Lumid0uce](https://github.com/Lumid0uce)（[#34](https://github.com/luo029/Echo/pull/34)、[#43](https://github.com/luo029/Echo/pull/43)、[#44](https://github.com/luo029/Echo/pull/44)）和 [Skatoul](https://github.com/Skatoul)（[#36](https://github.com/luo029/Echo/pull/36)）的贡献。
 
-[查看 v0.3.0 到 v0.4.0 的全部改动](https://github.com/Mystic-Stars/echo/compare/v0.3.0...v0.4.0)
+[查看 v0.3.0 到 v0.4.0 的全部改动](https://github.com/luo029/Echo/compare/v0.3.0...v0.4.0)
