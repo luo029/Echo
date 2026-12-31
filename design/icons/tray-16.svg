@@ -1,32 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <!-- 托盘图标 16px 像素对齐版：金金元宝剪影（中间圆顶 + 两侧翘起的元宝耳，落在整像素网格上） -->
+  <!-- 托盘图标 16px 像素对齐版：金金元宝剪影（中间圆顶 + 两侧翘起的元宝耳），全部落在整像素网格上 -->
   <!-- 描边（剪影外轮廓） -->
+  <rect x="7" y="1" width="2" height="1" fill="#3A2A28"/>
   <rect x="6" y="2" width="4" height="1" fill="#3A2A28"/>
+  <rect x="2" y="3" width="2" height="1" fill="#3A2A28"/>
   <rect x="5" y="3" width="6" height="1" fill="#3A2A28"/>
-  <rect x="5" y="4" width="6" height="1" fill="#3A2A28"/>
-  <rect x="1" y="4" width="2" height="1" fill="#3A2A28"/>
-  <rect x="13" y="4" width="2" height="1" fill="#3A2A28"/>
-  <rect x="1" y="5" width="3" height="1" fill="#3A2A28"/>
-  <rect x="5" y="5" width="6" height="1" fill="#3A2A28"/>
-  <rect x="12" y="5" width="3" height="1" fill="#3A2A28"/>
-  <rect x="1" y="6" width="14" height="6" fill="#3A2A28"/>
-  <rect x="2" y="12" width="12" height="2" fill="#3A2A28"/>
-  <rect x="4" y="14" width="8" height="1" fill="#3A2A28"/>
+  <rect x="12" y="3" width="2" height="1" fill="#3A2A28"/>
+  <rect x="1" y="4" width="14" height="7" fill="#3A2A28"/>
+  <rect x="2" y="11" width="12" height="1" fill="#3A2A28"/>
+  <rect x="3" y="12" width="10" height="1" fill="#3A2A28"/>
+  <rect x="4" y="13" width="8" height="1" fill="#3A2A28"/>
+  <rect x="6" y="14" width="4" height="1" fill="#3A2A28"/>
   <!-- 身体填充 -->
-  <rect x="6" y="3" width="4" height="2" fill="#FFB93F"/>
-  <rect x="6" y="5" width="4" height="1" fill="#FFB93F"/>
-  <rect x="2" y="5" width="1" height="1" fill="#FFB93F"/>
-  <rect x="13" y="5" width="1" height="1" fill="#FFB93F"/>
-  <rect x="2" y="6" width="2" height="1" fill="#FFB93F"/>
-  <rect x="5" y="6" width="6" height="1" fill="#FFB93F"/>
-  <rect x="12" y="6" width="2" height="1" fill="#FFB93F"/>
-  <rect x="2" y="7" width="12" height="5" fill="#FFB93F"/>
-  <rect x="3" y="12" width="10" height="1" fill="#FFB93F"/>
-  <rect x="4" y="13" width="8" height="1" fill="#FFB93F"/>
+  <rect x="7" y="2" width="2" height="1" fill="#FFB93F"/>
+  <rect x="6" y="3" width="4" height="1" fill="#FFB93F"/>
+  <rect x="2" y="4" width="2" height="1" fill="#FFB93F"/>
+  <rect x="5" y="4" width="6" height="1" fill="#FFB93F"/>
+  <rect x="12" y="4" width="2" height="1" fill="#FFB93F"/>
+  <rect x="2" y="5" width="12" height="6" fill="#FFB93F"/>
+  <rect x="3" y="11" width="10" height="1" fill="#FFB93F"/>
+  <rect x="4" y="12" width="8" height="1" fill="#FFB93F"/>
+  <rect x="6" y="13" width="4" height="1" fill="#FFB93F"/>
   <!-- 暗部 -->
-  <rect x="9" y="13" width="2" height="1" fill="#E88A2B"/>
-  <rect x="11" y="12" width="2" height="1" fill="#E88A2B"/>
+  <rect x="9" y="12" width="3" height="1" fill="#E88A2B"/>
+  <rect x="11" y="11" width="2" height="1" fill="#E88A2B"/>
   <!-- 眼睛 -->
-  <rect x="5" y="6" width="2" height="3" fill="#2D2A32"/>
-  <rect x="9" y="6" width="2" height="3" fill="#2D2A32"/>
+  <rect x="5" y="5" width="2" height="3" fill="#2D2A32"/>
+  <rect x="9" y="5" width="2" height="3" fill="#2D2A32"/>
 </svg>

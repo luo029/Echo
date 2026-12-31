@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <!-- 托盘图标夜间版（23:00 之后）：金金闭眼打盹 -->
-  <g transform="translate(-7.28 -9.8) scale(0.18)">
-    <path d="M46 118 C44 102 58 92 76 99 C84 102 88 111 90 122 C91 132 97 132 99 121 C103 98 113 82 128 82 C143 82 153 98 157 121 C159 132 165 132 166 122 C168 111 172 102 180 99 C198 92 212 102 210 118 C212 143 206 168 186 189 C174 200 154 204 128 204 C102 204 82 200 70 189 C50 168 44 143 46 118 Z" fill="#FFB93F" stroke="#3A2A28" stroke-width="11" stroke-linejoin="round"/>
-    <g fill="none" stroke="#2D2A32" stroke-width="11" stroke-linecap="round">
-      <path d="M106 118 Q114 134 122 118"/>
-      <path d="M134 118 Q142 134 150 118"/>
-    </g>
+  <g transform="translate(-5.76 -8.58) scale(0.17)">
+    <circle cx="128" cy="120" r="41" fill="#FFB93F" stroke="#3A2A28" stroke-width="11.8"/>
+    <path d="M64 95 C50 90 40 104 40 120 C40 146 50 178 72 196 C88 208 108 210 128 210 C148 210 168 208 184 196 C206 178 216 146 216 120 C216 104 206 90 192 95 C174 101 160 141 128 141 C96 141 82 101 64 95 Z" fill="#FFB93F" stroke="#3A2A28" stroke-width="11.8" stroke-linejoin="round"/>
+  </g>
+  <g fill="none" stroke="#2D2A32" stroke-width="1.9" stroke-linecap="round">
+    <path d="M11.9 10.8 Q13.28 12.65 14.66 10.8"/>
+    <path d="M17.34 10.8 Q18.72 12.65 20.1 10.8"/>
   </g>
 </svg>

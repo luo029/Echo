@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!-- Echo 应用图标（48px 以上使用）：吉祥物金金（金元宝精灵）。颜色取自 design/mascot/jinjin-reference-sheet.png -->
+  <!-- Echo 应用图标（48px 以上使用）：吉祥物金金（金元宝精灵）。
+       结构：后层圆顶小脸 + 前层元宝碗，碗口一条平滑弧线横过圆顶下方；单层硬边暗部，无渐变。
+       颜色取自 design/mascot/jinjin-reference-sheet.png -->
   <defs>
-    <clipPath id="body">
-      <path d="M46 118 C44 102 58 92 76 99 C84 102 88 111 90 122 C91 132 97 132 99 121 C103 98 113 82 128 82 C143 82 153 98 157 121 C159 132 165 132 166 122 C168 111 172 102 180 99 C198 92 212 102 210 118 C212 143 206 168 186 189 C174 200 154 204 128 204 C102 204 82 200 70 189 C50 168 44 143 46 118 Z"/>
+    <clipPath id="bowl">
+      <path d="M64 95 C50 90 40 104 40 120 C40 146 50 178 72 196 C88 208 108 210 128 210 C148 210 168 208 184 196 C206 178 216 146 216 120 C216 104 206 90 192 95 C174 101 160 141 128 141 C96 141 82 101 64 95 Z"/>
     </clipPath>
   </defs>
   <!-- 底板 -->
@@ -11,29 +13,31 @@
   <path d="M172 37 Q172 52 187 52 Q172 52 172 67 Q172 52 157 52 Q172 52 172 37 Z" fill="#3A2A28"/>
   <path d="M200 26 Q200 34 208 34 Q200 34 200 42 Q200 34 192 34 Q200 34 200 26 Z" fill="#3A2A28"/>
   <path d="M62 42 Q62 50 70 50 Q62 50 62 58 Q62 50 54 50 Q62 50 62 42 Z" fill="#3A2A28"/>
-  <!-- 小脚 -->
-  <ellipse cx="110" cy="205" rx="12" ry="10" fill="#FFB93F" stroke="#3A2A28" stroke-width="6"/>
-  <ellipse cx="146" cy="205" rx="12" ry="10" fill="#FFB93F" stroke="#3A2A28" stroke-width="6"/>
-  <!-- 元宝身体 + 硬边暗部 -->
-  <path d="M46 118 C44 102 58 92 76 99 C84 102 88 111 90 122 C91 132 97 132 99 121 C103 98 113 82 128 82 C143 82 153 98 157 121 C159 132 165 132 166 122 C168 111 172 102 180 99 C198 92 212 102 210 118 C212 143 206 168 186 189 C174 200 154 204 128 204 C102 204 82 200 70 189 C50 168 44 143 46 118 Z" fill="#FFB93F"/>
-  <path clip-path="url(#body)" d="M128 206 C150 206 172 200 186 189 C198 178 206 160 210 140 L244 140 L244 244 L12 244 L12 196 C40 202 80 206 128 206 Z" fill="#E88A2B"/>
-  <path d="M46 118 C44 102 58 92 76 99 C84 102 88 111 90 122 C91 132 97 132 99 121 C103 98 113 82 128 82 C143 82 153 98 157 121 C159 132 165 132 166 122 C168 111 172 102 180 99 C198 92 212 102 210 118 C212 143 206 168 186 189 C174 200 154 204 128 204 C102 204 82 200 70 189 C50 168 44 143 46 118 Z" fill="none" stroke="#3A2A28" stroke-width="7" stroke-linejoin="round"/>
-  <!-- 元宝口沿的浅色条 -->
-  <path d="M76 104 C84 110 89 118 91 128 C95 138 110 144 128 144 C146 144 161 138 165 128 C167 118 172 110 180 104" fill="none" stroke="#FFD45E" stroke-width="11" stroke-linecap="round"/>
+  <!-- 小脚（圆角短腿，藏在碗后面） -->
+  <rect x="94" y="188" width="28" height="32" rx="14" fill="#FFB93F" stroke="#3A2A28" stroke-width="7"/>
+  <rect x="134" y="188" width="28" height="32" rx="14" fill="#FFB93F" stroke="#3A2A28" stroke-width="7"/>
+  <!-- 圆顶小脸 -->
+  <circle cx="128" cy="120" r="41" fill="#FFB93F" stroke="#3A2A28" stroke-width="7"/>
+  <!-- 元宝碗：主体 + 硬边暗部 + 描边 -->
+  <path d="M64 95 C50 90 40 104 40 120 C40 146 50 178 72 196 C88 208 108 210 128 210 C148 210 168 208 184 196 C206 178 216 146 216 120 C216 104 206 90 192 95 C174 101 160 141 128 141 C96 141 82 101 64 95 Z" fill="#FFB93F"/>
+  <path clip-path="url(#bowl)" d="M128 212 C156 212 180 204 194 190 C205 178 211 162 214 146 L244 146 L244 246 L12 246 L12 196 C44 206 86 212 128 212 Z" fill="#E88A2B"/>
+  <path d="M64 95 C50 90 40 104 40 120 C40 146 50 178 72 196 C88 208 108 210 128 210 C148 210 168 208 184 196 C206 178 216 146 216 120 C216 104 206 90 192 95 C174 101 160 141 128 141 C96 141 82 101 64 95 Z" fill="none" stroke="#3A2A28" stroke-width="7" stroke-linejoin="round"/>
+  <!-- 碗口浅色边（干净的一条，不压描边） -->
+  <path d="M70 106 C88 111 100 152 128 152 C156 152 168 111 186 106" fill="none" stroke="#FFD45E" stroke-width="9" stroke-linecap="round"/>
   <!-- 腮红 -->
-  <ellipse cx="101" cy="125" rx="8" ry="4.5" fill="#FF9EAA"/>
-  <ellipse cx="155" cy="125" rx="8" ry="4.5" fill="#FF9EAA"/>
+  <ellipse cx="98" cy="119.5" rx="7.5" ry="4.2" fill="#FF9EAA"/>
+  <ellipse cx="158" cy="119.5" rx="7.5" ry="4.2" fill="#FF9EAA"/>
   <!-- 眼睛 -->
-  <ellipse cx="112" cy="114" rx="8" ry="10.5" fill="#2D2A32"/>
-  <ellipse cx="144" cy="114" rx="8" ry="10.5" fill="#2D2A32"/>
-  <circle cx="109.5" cy="109.5" r="3" fill="#FFFFFF"/>
-  <circle cx="141.5" cy="109.5" r="3" fill="#FFFFFF"/>
+  <ellipse cx="112" cy="112" rx="8" ry="10.5" fill="#2D2A32"/>
+  <ellipse cx="144" cy="112" rx="8" ry="10.5" fill="#2D2A32"/>
+  <circle cx="109.5" cy="107.5" r="3" fill="#FFFFFF"/>
+  <circle cx="141.5" cy="107.5" r="3" fill="#FFFFFF"/>
   <!-- 嘴 -->
-  <path d="M121 125 Q128 132 135 125" fill="none" stroke="#3A2A28" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M121 122 Q128 129 135 122" fill="none" stroke="#3A2A28" stroke-width="4.5" stroke-linecap="round"/>
   <!-- 肚子上的铜钱纹 -->
-  <circle cx="128" cy="176" r="21" fill="none" stroke="#FF8A4C" stroke-width="5"/>
-  <path d="M128 162 Q130 174 142 176 Q130 178 128 190 Q126 178 114 176 Q126 174 128 162 Z" fill="#FF8A4C"/>
+  <circle cx="128" cy="180" r="19.5" fill="none" stroke="#FF8A4C" stroke-width="5"/>
+  <path d="M128 167.5 Q129.8 178.2 140.5 180 Q129.8 181.8 128 192.5 Q126.2 181.8 115.5 180 Q126.2 178.2 128 167.5 Z" fill="#FF8A4C"/>
   <!-- 小手 -->
-  <ellipse cx="54" cy="170" rx="10" ry="14" fill="#FFB93F" stroke="#3A2A28" stroke-width="6"/>
-  <ellipse cx="202" cy="170" rx="10" ry="14" fill="#E88A2B" stroke="#3A2A28" stroke-width="6"/>
+  <ellipse cx="55" cy="182" rx="10.5" ry="13" fill="#FFB93F" stroke="#3A2A28" stroke-width="6"/>
+  <ellipse cx="201" cy="182" rx="10.5" ry="13" fill="#E88A2B" stroke="#3A2A28" stroke-width="6"/>
 </svg>
