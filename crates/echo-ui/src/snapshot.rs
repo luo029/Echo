@@ -510,7 +510,7 @@ mod tests {
             delta_x: 0.,
             delta_y: -120.,
         });
-        // 滚轮缓动是 15ms 一帧的指数追踪，按真实帧步进 600ms 让行程走完。
+        // 滚轮缓动按真实时间步进的指数追踪，累计步进 600ms 让行程走完。
         let scrolled = (0..40).fold(top.clone(), |_, _| advance(15));
         assert!(top != scrolled, "滚动后标题区域应发生变化");
         router.invoke_go(Page::Screen);

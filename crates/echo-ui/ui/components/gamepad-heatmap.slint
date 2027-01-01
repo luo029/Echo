@@ -217,17 +217,16 @@ export component GamepadHeatmap inherits Rectangle {
             animate background { duration: Theme.dur-number; easing: Theme.ease; }
         }
 
-        // 顶面键帽
+        // 顶面键帽（不做悬停位移，避免让整块热力图渲染缓存随悬停/滚动起停反复失效）
         cap := Rectangle {
             property <int> parent-level: btn.level;
-            y: !root.scrolling && ta.has-hover ? parent.lip - 1px : 0px;
+            y: 0px;
             height: parent.height - parent.lip;
             border-radius: parent.radius;
             background: parent.level == 0 ? Theme.surface : parent.face;
             border-width: parent.level == 0 ? 1px : 0px;
             border-color: Theme.border-strong;
             animate background { duration: Theme.dur-number; easing: Theme.ease; }
-            animate y { duration: 60ms; easing: Theme.ease; }
 
             // 摇杆帽内凹纹理环
             if ctrl.stick: Rectangle {

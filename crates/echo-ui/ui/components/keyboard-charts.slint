@@ -171,6 +171,8 @@ export component MouseStat {
     in property <string> detail;
     in property <string> line;
     in property <float> grow: 1;
+    /// 滚动缓动期间关掉数字滚动动画，避免数字在滚动中持续重动画
+    in property <bool> animate-numbers: true;
 
     horizontal-stretch: 1;
     preferred-width: 0px;
@@ -207,7 +209,7 @@ export component MouseStat {
                 value: root.value * root.grow;
                 decimals: root.decimals;
                 style: Theme.title;
-                animated: root.grow >= 1;
+                animated: root.grow >= 1 && root.animate-numbers;
             }
             VerticalLayout {
                 alignment: end;
@@ -229,11 +231,14 @@ export component MouseStat {
 
         Rectangle { vertical-stretch: 1; }
 
+        // 这里不能用 wrap：MouseStat 在外部横排里是 preferred-width: 0 的等分列，
+        // 根滚动容器测算未约束高度时会把换行文本按 0 宽量成几十行，滚到底多出一大截空白。
+        // 单行省略高度恒定，同时保持三列等宽。
         if root.line != "": Label {
             text: root.line;
             style: Theme.caption;
             color: Theme.text-3;
-            wrap: word-wrap;
+            overflow: elide;
         }
     }
 }

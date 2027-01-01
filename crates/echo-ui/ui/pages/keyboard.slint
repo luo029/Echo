@@ -68,6 +68,8 @@ export global KeyboardData {
     in property <bool> shortcut-save-failed;
     /// 快捷键录制框获得焦点时为 true，暂停主窗口的导航快捷键
     in-out property <bool> recording-shortcut: false;
+    /// 正在滚轮缓动时为 true：实时刷新和数字动画暂缓，滚完再补上
+    in-out property <bool> scrolling: false;
     callback edit-shortcut(string, string) -> string;
     callback set-capture-all-shortcuts(bool);
     in-out property <string> recorded-shortcut;
@@ -101,7 +103,6 @@ component ShortcutPager inherits HorizontalLayout {
 
 component ShortcutsCard inherits Card {
     in property <float> grow;
-
     property <int> offset;
     property <int> size: KeyboardData.shortcuts.length;
     changed size => { if (root.offset >= root.size) { root.offset = 0; } }
@@ -144,8 +145,7 @@ component ShortcutSettings inherits Card {
         : "快捷键白名单 · " + root.size + " 项";
     flat: true;
     action-text: KeyboardData.capture-all-shortcuts ? "" : (root.expanded ? "收起" : "管理");
-    action-clicked => {
-        root.expanded = !root.expanded;
+    action-clicked => { root.expanded = !root.expanded;
         if (!root.expanded) { KeyboardData.recording-shortcut = false; }
     }
 
@@ -324,7 +324,7 @@ component HoursCard inherits Card {
         style: Theme.caption;
         color: Theme.text-2;
     }
-    if ArchiveData.hour-note!="": Label {text:ArchiveData.hour-note;style:Theme.caption;color:Theme.text-2;wrap:word-wrap;}
+    if ArchiveData.hour-note!="": Label {text:ArchiveData.hour-note;style:Theme.caption;color:Theme.text-2;overflow:elide;}
     if ArchiveData.hour-note=="" || KeyboardData.peak-hour!="": HourBars {
         hours: KeyboardData.hours;
         grow: root.grow;
@@ -335,7 +335,10 @@ export component KeyboardPage {
     /// 当前是否显示（不可见时暂停动画）
     in property <bool> active;
     changed active => {
-        if (!root.active) { KeyboardData.recording-shortcut = false; }
+        if (!root.active) {
+            KeyboardData.recording-shortcut = false;
+            KeyboardData.scrolling = false;
+        }
     }
 
     /// 入场进度：第一次显示有数据的页面时 0 → 1（400ms），之后保持 1（同页只播放一次）
@@ -355,10 +358,11 @@ export component KeyboardPage {
     moving := Timer {
         running: false;
         interval: Theme.dur-state;
-        triggered => { self.running = false; }
+        triggered => { self.running = false; KeyboardData.scrolling = false; }
     }
-    ScrollView {
+    sv := ScrollView {
         scrolled => {
+            KeyboardData.scrolling = true;
             moving.running = true;
             moving.restart();
         }
@@ -389,7 +393,7 @@ export component KeyboardPage {
                     TabularNumber {
                         value: KeyboardData.total-keys * root.grow;
                         style: Theme.display;
-                        animated: root.grow >= 1;
+                        animated: root.grow >= 1 && !KeyboardData.scrolling;
                     }
                     VerticalLayout {
                         alignment: end;
@@ -508,6 +512,7 @@ export component KeyboardPage {
                     detail: KeyboardData.typing-detail;
                     line: "只统计每分钟至少 10 键的打字分钟";
                     grow: root.grow;
+                    animate-numbers: !KeyboardData.scrolling;
                 }
                 VDivider { }
                 MouseStat {
@@ -517,6 +522,7 @@ export component KeyboardPage {
                     unit: "键/分钟";
                     detail: KeyboardData.typing-peak-line;
                     grow: root.grow;
+                    animate-numbers: !KeyboardData.scrolling;
                 }
                 VDivider { }
                 MouseStat {
@@ -526,6 +532,7 @@ export component KeyboardPage {
                     unit: "分钟";
                     line: "活跃打字分钟合计";
                     grow: root.grow;
+                    animate-numbers: !KeyboardData.scrolling;
                 }
             }
         }
@@ -548,6 +555,7 @@ export component KeyboardPage {
                     detail: KeyboardData.clicks-detail;
                     line: KeyboardData.clicks-line;
                     grow: root.grow;
+                    animate-numbers: !KeyboardData.scrolling;
                 }
                 VDivider { }
                 MouseStat {
@@ -557,6 +565,7 @@ export component KeyboardPage {
                     unit: "格";
                     line: KeyboardData.scroll-line;
                     grow: root.grow;
+                    animate-numbers: !KeyboardData.scrolling;
                 }
                 VDivider { }
                 MouseStat {
@@ -567,6 +576,7 @@ export component KeyboardPage {
                     unit: KeyboardData.distance-unit;
                     line: KeyboardData.distance-line;
                     grow: root.grow;
+                    animate-numbers: !KeyboardData.scrolling;
                 }
             }
         }

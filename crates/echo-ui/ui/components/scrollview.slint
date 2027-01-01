@@ -12,7 +12,9 @@
 //
 // 滚轮不用 Flickable 自带的那套「每个滚轮刻度各自做 180ms 减速动画」：
 // 刻度一密就会不断重启减速曲线，速度忽快忽慢，看起来一卡一卡。
-// 这里改成累加目标位置 + 15ms 指数缓动，连续滚轮时速度稳定，停下后自然收尾。
+// 这里改成累加目标位置 + 指数缓动，连续滚轮时速度稳定，停下后自然收尾。
+// 缓动步长按真实时间计算（与刷新率无关）；glide 运行期间用 frame-pump 让 Slint 的动画循环
+// 按显示器刷新连续出帧，避免 15ms 定时器错过 vsync 造成大页面隔帧掉到 30fps。
 
 import { Theme } from "../theme.slint";
 
@@ -44,6 +46,11 @@ export component ScrollView {
     property <length> synced-y: 0px;
     // 定时器算下一帧的暂存值。
     property <length> next-y: 0px;
+    // 帧泵：用一个短动画让动画驱动保持活跃，渲染循环按 vsync 连续出帧，直到缓动结束。
+    property <float> frame-pump: 0;
+    animate frame-pump { duration: 120ms; }
+    // 上一帧的真实时间戳（animation-tick），用来计算与刷新率无关的缓动系数。
+    property <duration> last-tick: 0ms;
 
     // 窗口缩放使双栏重新排版时，旧滚动位置可能已超出内容底部。
     changed max-scroll => {
@@ -87,7 +94,12 @@ export component ScrollView {
                 if (Theme.reduce-motion) {
                     root.scroll-y = root.target-y;
                     root.synced-y = root.scroll-y;
+                    glide.running = false;
                 } else if (abs(root.target-y - root.scroll-y) > 0.01px) {
+                    if (!glide.running) {
+                        root.last-tick = animation-tick();
+                    }
+                    root.frame-pump = 1 - root.frame-pump;
                     glide.running = true;
                 }
                 accept
@@ -171,9 +183,10 @@ export component ScrollView {
         }
     }
 
-    // 每 15ms 追上目标 26%：连续滚轮输入不会互相打断，松开后约 0.15 秒顺滑收尾。
+    // 每帧追上目标：系数按真实帧间隔 dt 计算，时间常数 40ms，60Hz/144Hz 手感一致。
+    // 4ms 间隔在有帧泵时每帧最多触发一次；缓动一结束就停表，空闲时不唤醒。
     glide := Timer {
-        interval: 15ms;
+        interval: 4ms;
         running: false;
         triggered => {
             if (abs(root.scroll-y - root.synced-y) > 0.5px) {
@@ -186,9 +199,14 @@ export component ScrollView {
                 root.synced-y = root.target-y;
                 self.running = false;
             } else {
-                root.next-y = root.scroll-y + (root.target-y - root.scroll-y) * 0.26;
+                let now = animation-tick();
+                let dt = max(1ms, min(50ms, now - root.last-tick));
+                root.last-tick = now;
+                let f = dt / (dt + 40ms);
+                root.next-y = root.scroll-y + (root.target-y - root.scroll-y) * f;
                 root.scroll-y = root.next-y;
                 root.synced-y = root.next-y;
+                root.frame-pump = 1 - root.frame-pump;
             }
         }
     }

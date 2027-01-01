@@ -71,7 +71,9 @@ export component KeyboardHeatmap inherits Rectangle {
         accessible-role: AccessibleRole.text;
         accessible-label: key.tip;
 
-        // 键帽：下沿 3px 的底唇（同色深一档），像一颗真的按键；悬停时按下去
+        // 键帽：下沿 3px 的底唇（同色深一档），像一颗真的按键。
+        // 悬停不再让键帽位移：键盘热力图整块是渲染缓存层，键帽 y 依赖 has-hover/scrolling
+        // 会让每次悬停或滚动起停都让 104 个键的缓存层整块失效重画。
         Rectangle {
             y: parent.lip;
             height: parent.height - parent.lip;
@@ -80,14 +82,13 @@ export component KeyboardHeatmap inherits Rectangle {
             animate background { duration: Theme.dur-number; easing: Theme.ease; }
         }
         cap := Rectangle {
-            y: !root.scrolling && ta.has-hover ? parent.lip - 1px : 0px;
+            y: 0px;
             height: parent.height - parent.lip;
             border-radius: Theme.radius-sm;
             background: parent.level == 0 ? Theme.surface : parent.face;
             border-width: parent.level == 0 ? 1px : 0px;
             border-color: Theme.border-strong;
             animate background { duration: Theme.dur-number; easing: Theme.ease; }
-            animate y { duration: 60ms; easing: Theme.ease; }
 
             Text {
                 x: 1px;

@@ -43,6 +43,8 @@ export struct GamepadAppRow {
 /// 手柄统计页的数据与回调（Rust：`ui.global::<GamepadData>()`）。
 export global GamepadData {
     in-out property <bool> loading: true;
+    /// 正在滚轮缓动时为 true：实时刷新暂缓，滚完再补上
+    in-out property <bool> scrolling: false;
     in-out property <bool> has-data;
     /// 0 = 日，1 = 周，2 = 月
     in-out property <int> period;
@@ -339,15 +341,19 @@ export component GamepadPage {
     changed ready => {
         if (root.ready && root.grow < 1) { root.grow = 1; }
     }
+    changed active => {
+        if (!root.active) { GamepadData.scrolling = false; }
+    }
 
     moving := Timer {
         running: false;
         interval: Theme.dur-state;
-        triggered => { self.running = false; }
+        triggered => { self.running = false; GamepadData.scrolling = false; }
     }
 
     ScrollView {
         scrolled => {
+            GamepadData.scrolling = true;
             moving.running = true;
             moving.restart();
         }

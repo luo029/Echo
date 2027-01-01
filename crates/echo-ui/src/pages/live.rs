@@ -8,7 +8,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPU
 use windows_sys::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
 
 use crate::app::AppCtx;
-use crate::{AppWindow, Page, Router};
+use crate::{AppWindow, GamepadData, KeyboardData, Page, Router};
 
 fn visible() -> bool {
     crate::window::hwnd().is_some_and(|hwnd| {
@@ -33,9 +33,13 @@ struct Schedule {
 }
 
 impl Schedule {
-    fn due(&mut self, now: Instant, visible: bool, input: Option<u32>) -> bool {
+    fn due(&mut self, now: Instant, visible: bool, input: Option<u32>, busy: bool) -> bool {
         if !visible {
             self.hidden = true;
+            return false;
+        }
+        // 正在滚动缓动：本次跳过，但不动 last/input，滚完后的下一拍立刻补刷。
+        if busy {
             return false;
         }
         // 即使没有新输入也按秒更新时长，并补上后台稍晚收到的最后一次输入。
@@ -76,12 +80,21 @@ pub(super) fn subscribe(ui: &AppWindow, ctx: &AppCtx, page: Page, refresh: fn())
             hidden: false,
         };
         timer.start(slint::TimerMode::Repeated, interval, move || {
-            let shown = visible()
-                && ui
-                    .upgrade()
-                    .is_some_and(|u| u.global::<Router>().get_current() == page);
+            let (shown, busy) = match ui.upgrade() {
+                Some(u) => {
+                    let shown = visible() && u.global::<Router>().get_current() == page;
+                    let busy = shown
+                        && match page {
+                            Page::Keyboard => u.global::<KeyboardData>().get_scrolling(),
+                            Page::Gamepad => u.global::<GamepadData>().get_scrolling(),
+                            _ => false,
+                        };
+                    (shown, busy)
+                }
+                None => (false, false),
+            };
             let input = (inputs && shown).then(last_input).flatten();
-            if schedule.due(Instant::now(), shown, input) {
+            if schedule.due(Instant::now(), shown, input, busy) {
                 refresh();
             }
         });
@@ -139,12 +152,15 @@ mod tests {
             hidden: false,
         };
         let at = |ms| start + Duration::from_millis(ms);
-        assert!(!s.due(at(250), true, Some(1)));
-        assert!(s.due(at(500), true, Some(20)));
-        assert!(!s.due(at(750), true, Some(20)));
-        assert!(s.due(at(1500), true, Some(20)));
-        assert!(!s.due(at(1750), false, None));
-        assert!(s.due(at(2000), true, Some(20)));
-        assert!(!s.due(at(5000), false, None));
+        assert!(!s.due(at(250), true, Some(1), false));
+        assert!(s.due(at(500), true, Some(20), false));
+        assert!(!s.due(at(750), true, Some(20), false));
+        assert!(s.due(at(1500), true, Some(20), false));
+        assert!(!s.due(at(1750), false, None, false));
+        assert!(s.due(at(2000), true, Some(20), false));
+        assert!(!s.due(at(5000), false, None, false));
+        // 滚动期间有新输入也先跳过；滚完后的下一拍立刻补刷。
+        assert!(!s.due(at(5250), true, Some(30), true));
+        assert!(s.due(at(5500), true, Some(30), false));
     }
 }
