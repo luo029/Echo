@@ -226,6 +226,7 @@ pub fn detail(v: &DetailView, icon: Option<Image>) -> ScreenDetail {
                 .map(|d| ScreenDomain {
                     domain: d.domain.as_str().into(),
                     duration: d.duration.as_str().into(),
+                    visits: d.visits.as_str().into(),
                     share: d.share.as_str().into(),
                     value: d.value,
                 })

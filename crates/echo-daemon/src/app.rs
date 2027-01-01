@@ -427,23 +427,50 @@ impl Daemon {
         self.tray.set_tip(&tip);
     }
 
-    /// 浏览器扩展经 Native Messaging 上报当前聚焦标签页的域名（空串表示失焦/没有网页）。
+    /// 当前前台应用是浏览器时返回它的 exe 名（可能正在被离开/暂停判断）。
+    fn current_browser_exe(&self) -> Option<String> {
+        self.media_source
+            .as_ref()
+            .map(|s| s.exe().to_string())
+            .filter(|exe| is_browser(exe))
+    }
+
+    /// 旧版扩展上报单个域名（空串表示失焦/没有网页）。
     pub fn on_web_domain(&mut self, domain: &str) {
+        self.on_web_domains(&[domain.to_string()]);
+    }
+
+    /// 浏览器扩展经 Native Messaging 上报当前计时集合：聚焦标签页 + 所有正在出声的标签页域名。
+    pub fn on_web_domains(&mut self, domains: &[String]) {
         let now = now_unix();
         if !self.rec.is_recording() || self.rec.is_away() || self.rec.current_app().is_none() {
             self.web.reset();
             return;
         }
-        let Some(exe) = self
-            .media_source
-            .as_ref()
-            .map(|s| s.exe().to_string())
-            .filter(|exe| is_browser(exe))
-        else {
+        let Some(exe) = self.current_browser_exe() else {
             self.web.reset();
             return;
         };
-        self.web.on_report(&self.db, &exe, domain, now);
+        self.web.on_report(&self.db, &exe, domains, now);
+    }
+
+    /// 浏览器扩展上报一次网站访问（网页加载且域名变化时）；只在前台是浏览器时计入。
+    pub fn on_web_visit(&mut self, domain: &str) {
+        if !self.rec.is_recording() || self.rec.is_away() {
+            return;
+        }
+        let Some(exe) = self.current_browser_exe() else {
+            return;
+        };
+        let domain = crate::web::normalize(domain);
+        if domain.is_empty() {
+            return;
+        }
+        let now = now_unix();
+        let minute = now - now.rem_euclid(60);
+        if let Err(e) = self.db.add_web_visit(minute, &exe, &domain) {
+            echo_core::log_warn!("写入网站访问次数失败：{e}");
+        }
     }
 
     pub fn tick(&mut self) {

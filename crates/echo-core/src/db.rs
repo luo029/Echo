@@ -199,6 +199,10 @@ CREATE TABLE web_minute (
 ) WITHOUT ROWID;
 CREATE INDEX idx_web_minute_ts ON web_minute(minute_ts);
 "#,
+    // v7：网站访问次数（web_minute 加 visits 列；旧数据默认 0）
+    r#"
+ALTER TABLE web_minute ADD COLUMN visits INTEGER NOT NULL DEFAULT 0;
+"#,
 ];
 
 #[derive(Debug)]
@@ -587,6 +591,16 @@ impl Db {
             "INSERT INTO web_minute(minute_ts, exe, domain, secs) VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET secs = secs + excluded.secs",
             params![minute_ts, exe, domain, secs],
+        )?;
+        Ok(())
+    }
+
+    /// 记一次网站访问（分钟 × 浏览器 × 域名）。
+    pub fn add_web_visit(&self, minute_ts: i64, exe: &str, domain: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO web_minute(minute_ts, exe, domain, secs, visits) VALUES (?1, ?2, ?3, 0, 1)
+             ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET visits = visits + 1",
+            params![minute_ts, exe, domain],
         )?;
         Ok(())
     }

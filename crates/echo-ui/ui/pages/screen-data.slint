@@ -17,6 +17,8 @@ export struct ScreenStat { label: string, value: string, sub: string }
 export struct ScreenDomain {
     domain: string,
     duration: string,
+    /// 形如「12 次」；旧数据为空
+    visits: string,
     share: string,
     /// 相对第一名（0–1）
     value: float,

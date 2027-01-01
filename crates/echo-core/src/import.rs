@@ -255,6 +255,8 @@ struct WebMinuteRow {
     exe: String,
     domain: String,
     secs: i64,
+    #[serde(default)]
+    visits: i64,
 }
 
 #[derive(Deserialize)]
@@ -854,11 +856,20 @@ fn merge_gamepad_button_hours(
 
 fn merge_web_minutes(tx: &Transaction, rows: &[WebMinuteRow]) -> Result<(), ImportError> {
     let mut stmt = tx.prepare_cached(
-        "INSERT INTO web_minute(minute_ts, exe, domain, secs) VALUES (?1, ?2, ?3, MAX(0, ?4))
-         ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET secs = MAX(secs, excluded.secs) WHERE secs<excluded.secs",
+        "INSERT INTO web_minute(minute_ts, exe, domain, secs, visits) VALUES (?1, ?2, ?3, MAX(0, ?4), MAX(0, ?5))
+         ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET
+           secs = MAX(secs, excluded.secs),
+           visits = MAX(visits, excluded.visits)
+         WHERE secs < excluded.secs OR visits < excluded.visits",
     )?;
     for row in rows {
-        stmt.execute(params![row.minute, row.exe.trim(), row.domain.trim(), row.secs])?;
+        stmt.execute(params![
+            row.minute,
+            row.exe.trim(),
+            row.domain.trim(),
+            row.secs,
+            row.visits
+        ])?;
     }
     Ok(())
 }

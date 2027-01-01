@@ -106,9 +106,17 @@ pub enum Request {
     EndMaintenance,
     /// 尽快让后台同步线程执行一次多端同步（设置页「立即同步」，或刚保存同步配置）
     SyncNow,
-    /// 浏览器扩展上报当前聚焦标签页的域名（空串表示浏览器失焦或没有网页）。
+    /// 浏览器扩展上报当前计时集合：聚焦标签页 + 所有正在出声的标签页域名。
     /// 由 EchoDaemon 的 Native Messaging 模式转发，daemon 按心跳间隔累计网站时长。
+    WebDomains {
+        domains: Vec<String>,
+    },
+    /// 旧版扩展上报单个域名（空串表示浏览器失焦或没有网页），保留兼容。
     WebDomain {
+        domain: String,
+    },
+    /// 浏览器扩展上报一次网站访问（网页加载且域名变化时发一次）。
+    WebVisit {
         domain: String,
     },
 }

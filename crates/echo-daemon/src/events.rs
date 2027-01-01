@@ -463,6 +463,14 @@ impl Daemon {
                 self.on_web_domain(&domain);
                 (Response::Ok, false)
             }
+            Request::WebDomains { domains } => {
+                self.on_web_domains(&domains);
+                (Response::Ok, false)
+            }
+            Request::WebVisit { domain } => {
+                self.on_web_visit(&domain);
+                (Response::Ok, false)
+            }
             Request::SyncNow => {
                 let reply = if self.sync_worker.wake() {
                     Response::Ok

@@ -1,5 +1,8 @@
-//! 浏览器网站计时：扩展每 10 秒上报一次当前聚焦标签页的域名（失焦或没有网页时发空串）。
-//! 相邻两次心跳之间的时间记到当前域名头上；超过 [`MAX_GAP`] 的空档（浏览器关闭、休眠）不计。
+//! 浏览器网站计时：扩展每 10 秒上报一次「当前聚焦标签页 + 所有正在出声的标签页」的域名集合
+//! （失焦或没有网页时发空集合）。相邻两次心跳之间的时间记到集合里每个域名头上；
+//! 超过 [`MAX_GAP`] 的空档（浏览器关闭、休眠）不计。
+
+use std::collections::HashMap;
 
 use echo_core::Db;
 
@@ -8,66 +11,94 @@ const MAX_GAP: i64 = 15;
 
 #[derive(Default)]
 pub struct WebTracker {
-    cur: Option<Cur>,
-}
-
-struct Cur {
     exe: String,
-    domain: String,
-    last_ts: i64,
+    /// 域名 -> 上一次心跳时间
+    cur: HashMap<String, i64>,
 }
 
 impl WebTracker {
-    /// 收到扩展上报。`domain` 为空表示浏览器失焦或当前不是网页。
-    pub fn on_report(&mut self, db: &Db, exe: &str, domain: &str, now: i64) {
-        let domain = normalize(domain);
-        if let Some(c) = self.cur.as_mut()
-            && !domain.is_empty()
-            && c.exe == exe
-            && c.domain == domain
-        {
-            let gap = (now - c.last_ts).clamp(0, MAX_GAP);
-            if gap > 0 {
-                credit(db, c.last_ts, &c.exe, &c.domain, gap);
-                c.last_ts = now;
+    /// 收到扩展上报的域名集合。空集合表示浏览器失焦或当前不是网页。
+    pub fn on_report(&mut self, db: &Db, exe: &str, domains: &[String], now: i64) {
+        let mut next: Vec<String> = Vec::new();
+        for d in domains {
+            let d = normalize(d);
+            if !d.is_empty() && !next.contains(&d) {
+                next.push(d);
             }
+        }
+        if next.is_empty() {
+            self.close_all(db, now);
             return;
         }
-        self.close(db, now);
-        if !domain.is_empty() {
-            self.cur = Some(Cur {
-                exe: exe.to_string(),
-                domain,
-                last_ts: now,
-            });
+        if !self.exe.is_empty() && !self.exe.eq_ignore_ascii_case(exe) {
+            self.close_all(db, now);
+        }
+        self.exe = exe.to_string();
+        // 心跳里没再出现的域名：上一刻已经切走，按当前时间结算并移除
+        let gone: Vec<String> = self
+            .cur
+            .keys()
+            .filter(|d| !next.iter().any(|n| n == *d))
+            .cloned()
+            .collect();
+        for d in gone {
+            if let Some(last) = self.cur.remove(&d) {
+                let gap = (now - last).clamp(0, MAX_GAP);
+                if gap > 0 {
+                    credit(db, last, exe, &d, gap);
+                }
+            }
+        }
+        // 还在集合里的域名：把上次心跳到现在的时间记上
+        for d in &next {
+            if let Some(last) = self.cur.get_mut(d) {
+                let gap = (now - *last).clamp(0, MAX_GAP);
+                if gap > 0 {
+                    credit(db, *last, exe, d, gap);
+                    *last = now;
+                }
+            } else {
+                self.cur.insert(d.clone(), now);
+            }
         }
     }
 
-    /// 前台切换或暂停时结算当前域名并停止累计。
+    /// 前台切换或暂停时结算当前所有域名并停止累计。
     pub fn stop(&mut self, db: &Db, now: i64) {
-        self.close(db, now);
+        self.close_all(db, now);
     }
 
-    /// 定时检查：长时间没收到心跳就按上限结算并丢弃。
+    /// 定时检查：长时间没收到心跳的域名按上限结算并丢弃。
     pub fn tick(&mut self, db: &Db, now: i64) {
-        if let Some(c) = &self.cur
-            && now - c.last_ts > MAX_GAP
-        {
-            let end = c.last_ts + MAX_GAP;
-            self.close(db, end);
+        let expired: Vec<String> = self
+            .cur
+            .iter()
+            .filter(|(_, last)| now - **last > MAX_GAP)
+            .map(|(d, _)| d.clone())
+            .collect();
+        let exe = self.exe.clone();
+        for d in expired {
+            if self.cur.remove(&d).is_some() {
+                credit(db, now - MAX_GAP, &exe, &d, MAX_GAP);
+            }
+        }
+        if self.cur.is_empty() {
+            self.exe.clear();
         }
     }
 
     /// 直接丢掉当前状态，不入账（离开、暂停、数据重置时）。
     pub fn reset(&mut self) {
-        self.cur = None;
+        self.cur.clear();
+        self.exe.clear();
     }
 
-    fn close(&mut self, db: &Db, end: i64) {
-        if let Some(c) = self.cur.take() {
-            let gap = (end - c.last_ts).clamp(0, MAX_GAP);
+    fn close_all(&mut self, db: &Db, end: i64) {
+        let exe = std::mem::take(&mut self.exe);
+        for (domain, last) in self.cur.drain() {
+            let gap = (end - last).clamp(0, MAX_GAP);
             if gap > 0 {
-                credit(db, c.last_ts, &c.exe, &c.domain, gap);
+                credit(db, last, &exe, &domain, gap);
             }
         }
     }
@@ -114,7 +145,9 @@ pub fn normalize(host: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::normalize;
+    use super::{WebTracker, normalize};
+    use echo_core::model::TimeRange;
+    use echo_core::{Db, stats};
 
     #[test]
     fn normalizes_hosts() {
@@ -127,5 +160,44 @@ mod tests {
         assert_eq!(normalize("localhost"), "localhost");
         assert_eq!(normalize(""), "");
         assert_eq!(normalize("bad host"), "");
+    }
+
+    #[test]
+    fn tracks_active_and_audible_domains_together() {
+        let db = Db::open_in_memory().unwrap();
+        let mut t = WebTracker::default();
+        let both = vec!["www.bilibili.com".to_string(), "www.zhihu.com".to_string()];
+        t.on_report(&db, "msedge.exe", &both, 100);
+        // 两次心跳之间两个域名都各记 10 秒
+        t.on_report(&db, "msedge.exe", &both, 110);
+        // 有声标签停了：只剩 bilibili，zhihu 在 110 结算
+        t.on_report(&db, "msedge.exe", &["bilibili.com".to_string()], 120);
+        // 浏览器失焦：bilibili 在 125 结算
+        t.on_report(&db, "msedge.exe", &[], 125);
+        let range = TimeRange { start: 0, end: 500 };
+        let rows = stats::web_domains(db.conn(), "msedge.exe", range, 10).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].domain, "bilibili.com");
+        assert_eq!(rows[0].secs, 25);
+        assert_eq!(rows[1].domain, "zhihu.com");
+        assert_eq!(rows[1].secs, 20);
+    }
+
+    #[test]
+    fn visits_accumulate_alongside_secs() {
+        let db = Db::open_in_memory().unwrap();
+        db.add_web_secs(60, "msedge.exe", "bilibili.com", 10).unwrap();
+        db.add_web_visit(60, "msedge.exe", "bilibili.com").unwrap();
+        db.add_web_visit(60, "msedge.exe", "bilibili.com").unwrap();
+        db.add_web_secs(60, "msedge.exe", "bilibili.com", 5).unwrap();
+        let rows = stats::web_domains(
+            db.conn(),
+            "msedge.exe",
+            TimeRange { start: 0, end: 120 },
+            10,
+        )
+        .unwrap();
+        assert_eq!(rows[0].secs, 15);
+        assert_eq!(rows[0].visits, 2);
     }
 }

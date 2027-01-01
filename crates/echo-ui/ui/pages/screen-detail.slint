@@ -144,6 +144,13 @@ export component ScreenAppDetail {
                             horizontal-stretch: 1;
                             overflow: elide;
                         }
+                        if d.visits != "": Label {
+                            text: d.visits;
+                            style: Theme.caption;
+                            color: Theme.text-2;
+                            min-width: 48px;
+                            horizontal-alignment: right;
+                        }
                         Label {
                             text: d.duration;
                             style: Theme.body-strong;

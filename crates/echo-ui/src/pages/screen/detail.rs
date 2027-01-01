@@ -12,11 +12,13 @@ use super::charts::{SimpleBar, short_duration};
 use super::period::{Mode, month_day, weekday_name};
 use super::view::{app_name, clock, hours_from_start, percent};
 
-/// 浏览器详情里的一个网站：域名、时长、占该浏览器网站时长的比例、相对第一名的长度（0–1）。
+/// 浏览器详情里的一个网站：域名、时长、访问次数、占该浏览器网站时长的比例、相对第一名的长度（0–1）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DomainView {
     pub domain: String,
     pub duration: String,
+    /// 形如「12 次」；旧数据没有访问记录时为空串
+    pub visits: String,
     pub share: String,
     pub value: f32,
 }
@@ -161,6 +163,11 @@ pub fn build(i: &DetailInputs) -> DetailView {
         .map(|d| DomainView {
             domain: d.domain.clone(),
             duration: format_duration(d.secs),
+            visits: if d.visits > 0 {
+                format!("{} 次", d.visits)
+            } else {
+                String::new()
+            },
             share: percent(d.secs as f64 / domain_total.max(1) as f64),
             value: d.secs as f32 / domain_max as f32,
         })
