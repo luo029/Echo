@@ -103,6 +103,13 @@ Source: "..\LICENSE";                       DestDir: "{app}"; DestName: "LICENSE
 ; 浏览器网站计时扩展（用户手动「加载解压缩的扩展」一次）
 Source: "..\browser-extension\manifest.json"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
 Source: "..\browser-extension\background.js"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
+Source: "..\browser-extension\popup.html"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
+Source: "..\browser-extension\popup.css"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
+Source: "..\browser-extension\popup.js"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
+Source: "..\browser-extension\icons\icon16.png"; DestDir: "{app}\browser-extension\icons"; Flags: ignoreversion
+Source: "..\browser-extension\icons\icon32.png"; DestDir: "{app}\browser-extension\icons"; Flags: ignoreversion
+Source: "..\browser-extension\icons\icon48.png"; DestDir: "{app}\browser-extension\icons"; Flags: ignoreversion
+Source: "..\browser-extension\icons\icon128.png"; DestDir: "{app}\browser-extension\icons"; Flags: ignoreversion
 Source: "..\browser-extension\com.echo.websites.json.in"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
 Source: "..\browser-extension\README.txt"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
 

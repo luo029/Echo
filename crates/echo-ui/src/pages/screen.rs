@@ -248,6 +248,7 @@ impl ScreenState {
         self.seq.set(seq);
         let job = data::Job {
             record: self.ctx.config().record.clone(),
+            web: self.ctx.config().web.clone(),
             periodic,
             seq,
             period: self.period.get(),

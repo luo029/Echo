@@ -43,6 +43,19 @@ pub enum ReminderKind {
         used_minutes: u32,
         percent: u8,
     },
+    /// 网站每日额度：`percent` 是 80 或 100
+    WebLimit {
+        domain: String,
+        limit_minutes: u32,
+        used_minutes: u32,
+        percent: u8,
+    },
+    /// 网站单次连续浏览超限
+    WebSession {
+        domain: String,
+        limit_minutes: u32,
+        used_minutes: u32,
+    },
 }
 
 impl ReminderKind {
@@ -55,6 +68,12 @@ impl ReminderKind {
             ReminderKind::AppLimit {
                 exe_name, percent, ..
             } => format!("limit:{}:{percent}", exe_name.to_lowercase()),
+            ReminderKind::WebLimit {
+                domain, percent, ..
+            } => format!("web_limit:{}:{percent}", domain.to_lowercase()),
+            ReminderKind::WebSession { domain, .. } => {
+                format!("web_session:{}", domain.to_lowercase())
+            }
         }
     }
 }
@@ -81,6 +100,10 @@ pub struct Tick<'a> {
     pub dnd: DndInput,
     /// 今天（逻辑日）各应用的使用秒数：(exe 名, 秒)，应用额度用
     pub app_usage_today: &'a [(String, i64)],
+    /// 今天（逻辑日）所有浏览器合计的各网站秒数：(域名, 秒)，网站每日额度用
+    pub web_usage_today: &'a [(String, i64)],
+    /// 当前连续的网站浏览会话：(域名, 会话起点, 已持续秒数)，网站单次上限用
+    pub web_sessions: &'a [(String, i64, i64)],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,6 +133,21 @@ pub struct LimitFired {
     pub percent: u8,
 }
 
+/// 今天已经提醒过的网站每日额度。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WebLimitFired {
+    pub day: String,
+    pub domain: String,
+    pub percent: u8,
+}
+
+/// 一段已经提醒过单次上限的浏览会话（按会话起点去重，换一次会话会重新提醒）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WebSessionAlerted {
+    pub domain: String,
+    pub start: i64,
+}
+
 /// 全部提醒状态（可序列化）。
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -127,6 +165,10 @@ pub struct ReminderState {
     pub late_night_day: Option<String>,
     /// 今天已经提醒过的应用额度
     pub limits_fired: Vec<LimitFired>,
+    /// 今天已经提醒过的网站每日额度
+    pub web_limits_fired: Vec<WebLimitFired>,
+    /// 已经提醒过单次连续上限的浏览会话
+    pub web_session_alerted: Vec<WebSessionAlerted>,
     /// 被推迟的提醒
     pub pending: Vec<Pending>,
     /// 最近弹出的提醒（新的在后），通知管理页的「历史记录」
@@ -260,7 +302,90 @@ impl ReminderState {
         }
 
         due.extend(self.check_limits(t, cfg, tz));
+        due.extend(self.check_web_limits(t, cfg, tz));
         self.decide(due, t, cfg, tz)
+    }
+
+    fn check_web_limits(
+        &mut self,
+        t: &Tick<'_>,
+        cfg: &Config,
+        tz: &dyn TimeZone,
+    ) -> Vec<ReminderKind> {
+        let day = daytime::day_key(daytime::logical_day(t.now, cfg.day_start(), tz));
+        self.web_limits_fired.retain(|f| f.day == day);
+        let mut out = Vec::new();
+
+        let daily = cfg.web.daily_limit_minutes;
+        if daily > 0 {
+            let limit_secs = i64::from(daily) * 60;
+            for (domain, used) in t.web_usage_today {
+                let used = *used;
+                let reached: Option<u8> = if used >= limit_secs {
+                    Some(100)
+                } else if used * 100 >= limit_secs * 80 {
+                    Some(80)
+                } else {
+                    None
+                };
+                let Some(pct) = reached else { continue };
+                let fired = |p: u8, v: &[WebLimitFired]| {
+                    v.iter()
+                        .any(|f| f.percent == p && f.domain.eq_ignore_ascii_case(domain))
+                };
+                if fired(pct, &self.web_limits_fired) {
+                    continue;
+                }
+                for p in [80u8, 100].into_iter().filter(|&p| p <= pct) {
+                    if !fired(p, &self.web_limits_fired) {
+                        self.web_limits_fired.push(WebLimitFired {
+                            day: day.clone(),
+                            domain: domain.clone(),
+                            percent: p,
+                        });
+                    }
+                }
+                out.push(ReminderKind::WebLimit {
+                    domain: domain.clone(),
+                    limit_minutes: daily,
+                    used_minutes: (used / 60) as u32,
+                    percent: pct,
+                });
+            }
+        }
+
+        let session_limit = cfg.web.session_limit_minutes;
+        if t.active && session_limit > 0 {
+            let limit_secs = i64::from(session_limit) * 60;
+            // 只保留仍在进行的会话对应的已提醒记录
+            self.web_session_alerted.retain(|a| {
+                t.web_sessions
+                    .iter()
+                    .any(|(d, start, _)| d == &a.domain && *start == a.start)
+            });
+            for (domain, start, secs) in t.web_sessions {
+                if *secs < limit_secs {
+                    continue;
+                }
+                if self
+                    .web_session_alerted
+                    .iter()
+                    .any(|a| &a.domain == domain && a.start == *start)
+                {
+                    continue;
+                }
+                self.web_session_alerted.push(WebSessionAlerted {
+                    domain: domain.clone(),
+                    start: *start,
+                });
+                out.push(ReminderKind::WebSession {
+                    domain: domain.clone(),
+                    limit_minutes: session_limit,
+                    used_minutes: (*secs / 60).max(i64::from(session_limit)) as u32,
+                });
+            }
+        }
+        out
     }
 
     fn check_limits(&mut self, t: &Tick<'_>, cfg: &Config, tz: &dyn TimeZone) -> Vec<ReminderKind> {
@@ -338,6 +463,8 @@ impl ReminderState {
                     cfg.day_start().secs(),
                 ),
                 ReminderKind::AppLimit { exe_name, .. } => !cfg.record.is_excluded(exe_name),
+                ReminderKind::WebLimit { .. } => cfg.web.daily_limit_minutes > 0,
+                ReminderKind::WebSession { .. } => cfg.web.session_limit_minutes > 0,
                 _ => true,
             }
         });

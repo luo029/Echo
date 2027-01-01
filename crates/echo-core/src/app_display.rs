@@ -220,7 +220,8 @@ mod tests {
         assert_eq!(r.top_app_names, ["Minecraft", "Java"]);
         assert_eq!(r.top_apps[0].secs, 10800);
         assert_eq!(r.top_apps[0].share, 0.6);
-        let extra = crate::report::report_extras(db.conn(), &r, start, &TZ).unwrap();
+        let extra =
+            crate::report::report_extras(db.conn(), &r, start, &TZ, &Default::default()).unwrap();
         assert_eq!(extra.ranking[0].secs, 10800);
         assert_eq!(extra.ranking[0].name, "Minecraft");
         assert_eq!(stats::app_usage(db.conn(), range).unwrap().len(), 4);

@@ -82,7 +82,7 @@ fn weekly_report_has_every_card() {
 fn extras_for_long_report() {
     let (db, a, b) = setup();
     let r = weekly_report(db.conn(), date!(2026 - 12 - 10), DayStart::default(), &TZ).unwrap();
-    let x = report_extras(db.conn(), &r, DayStart::default(), &TZ).unwrap();
+    let x = report_extras(db.conn(), &r, DayStart::default(), &TZ, &Default::default()).unwrap();
     // 9–12 点 4 小时（12-07 一小时 + 12-08 三小时），23 点两段各一小时（12-08、12-10 的 23:00–23:45）
     assert_eq!(x.hourly[9], 2 * 3600);
     assert_eq!(x.hourly[23], 3600 + 45 * 60);

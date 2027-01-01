@@ -163,7 +163,7 @@ fn render(a: &RenderArgs) -> i32 {
     let tz = config.record.time_zone();
     let today = daytime::logical_day(data::now_unix(), start, &tz);
     let loaded = data::open_db().and_then(|db| {
-        data::load(&db, a.period, start, today, tz)
+        data::load(&db, a.period, start, today, tz, &config.web)
             .map_err(|e| echo_core::log_error!("出图：查询失败：{e}"))
             .ok()
     });

@@ -135,6 +135,10 @@ struct Tables {
     gamepad_button_hour: Vec<GamepadButtonHourRow>,
     #[serde(default)]
     web_minute: Vec<WebMinuteRow>,
+    #[serde(default)]
+    web_page_minute: Vec<WebPageRow>,
+    #[serde(default)]
+    focus_session: Vec<FocusSessionRow>,
     sys_event: Vec<SysEventRow>,
     achievement: Vec<AchievementRow>,
     ritual_log: Vec<RitualRow>,
@@ -257,6 +261,30 @@ struct WebMinuteRow {
     secs: i64,
     #[serde(default)]
     visits: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WebPageRow {
+    #[serde(rename = "minute_ts")]
+    minute: i64,
+    exe: String,
+    domain: String,
+    page: String,
+    secs: i64,
+    #[serde(default)]
+    visits: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FocusSessionRow {
+    start_ts: i64,
+    end_ts: i64,
+    planned_secs: i64,
+    actual_secs: i64,
+    #[serde(default)]
+    completed: i64,
 }
 
 #[derive(Deserialize)]
@@ -551,6 +579,12 @@ impl PreparedImport {
         })?;
         if !t.web_minute.is_empty() {
             merge_web_minutes(tx, &t.web_minute)?;
+        }
+        if !t.web_page_minute.is_empty() {
+            merge_web_pages(tx, &t.web_page_minute)?;
+        }
+        if !t.focus_session.is_empty() {
+            merge_focus_sessions(tx, &t.focus_session)?;
         }
         s.achievements = s.track(tx, "achievement", t.achievement.len(), || {
             merge_achievements(tx, &t.achievement)
@@ -869,6 +903,45 @@ fn merge_web_minutes(tx: &Transaction, rows: &[WebMinuteRow]) -> Result<(), Impo
             row.domain.trim(),
             row.secs,
             row.visits
+        ])?;
+    }
+    Ok(())
+}
+
+fn merge_web_pages(tx: &Transaction, rows: &[WebPageRow]) -> Result<(), ImportError> {
+    let mut stmt = tx.prepare_cached(
+        "INSERT INTO web_page_minute(minute_ts, exe, domain, page, secs, visits)
+         VALUES (?1, ?2, ?3, ?4, MAX(0, ?5), MAX(0, ?6))
+         ON CONFLICT(minute_ts, exe, domain, page) DO UPDATE SET
+           secs = MAX(secs, excluded.secs),
+           visits = MAX(visits, excluded.visits)
+         WHERE secs < excluded.secs OR visits < excluded.visits",
+    )?;
+    for row in rows {
+        stmt.execute(params![
+            row.minute,
+            row.exe.trim(),
+            row.domain.trim(),
+            row.page.trim(),
+            row.secs,
+            row.visits
+        ])?;
+    }
+    Ok(())
+}
+
+fn merge_focus_sessions(tx: &Transaction, rows: &[FocusSessionRow]) -> Result<(), ImportError> {
+    let mut stmt = tx.prepare_cached(
+        "INSERT OR IGNORE INTO focus_session(start_ts, end_ts, planned_secs, actual_secs, completed)
+         VALUES (?1, ?2, MAX(0, ?3), MAX(0, ?4), MAX(0, ?5))",
+    )?;
+    for row in rows {
+        stmt.execute(params![
+            row.start_ts,
+            row.end_ts,
+            row.planned_secs,
+            row.actual_secs,
+            row.completed
         ])?;
     }
     Ok(())

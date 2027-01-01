@@ -121,5 +121,42 @@ pub fn reminder_message(kind: &ReminderKind, day: Date) -> Message {
                 }
             }
         }
+        ReminderKind::WebLimit {
+            domain,
+            limit_minutes,
+            used_minutes,
+            percent,
+        } => {
+            let used = format_duration(i64::from(*used_minutes) * 60);
+            if *percent >= 100 {
+                Message {
+                    title: format!("{domain} 到今天的额度了"),
+                    body: format!("今天已经看了 {used}，要不要换件事做做"),
+                    button: "知道了",
+                    illustration: "jinjin-idle",
+                }
+            } else {
+                let left = limit_minutes.saturating_sub(*used_minutes);
+                Message {
+                    title: format!("{domain} 今天用了 {used}"),
+                    body: format!("离你给自己定的额度还有 {left} 分钟"),
+                    button: "知道了",
+                    illustration: "jinjin-idle",
+                }
+            }
+        }
+        ReminderKind::WebSession {
+            domain,
+            used_minutes,
+            ..
+        } => {
+            let used = format_duration(i64::from(*used_minutes) * 60);
+            Message {
+                title: format!("{domain} 已经连续看了 {used}"),
+                body: "要不要起来歇一会儿，顺便看看远处？".to_string(),
+                button: "知道了",
+                illustration: "jinjin-tea",
+            }
+        }
     }
 }

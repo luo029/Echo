@@ -29,7 +29,7 @@ pub use period::{
     month_heatmap, period_summary, stacked_days,
 };
 pub use together::{days_together, set_installed_at, together_since};
-pub use web::{WebDomain, web_domains};
+pub use web::{WebDomain, WebPage, web_domains, web_domains_all, web_pages, focus_summary};
 
 use std::collections::HashMap;
 

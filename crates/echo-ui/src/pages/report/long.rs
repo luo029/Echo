@@ -47,6 +47,16 @@ pub struct App {
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
+pub struct Category {
+    pub name: String,
+    pub duration: String,
+    pub percent: String,
+    /// 相对第一类目 0–1
+    pub share: f32,
+    pub count: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Record {
     pub icon: i32,
     pub label: String,
@@ -85,6 +95,8 @@ pub struct Long {
     pub parts: Vec<Part>,
     pub apps_caption: String,
     pub apps: Vec<App>,
+    pub categories_caption: String,
+    pub categories: Vec<Category>,
     pub records: Vec<Record>,
     pub keys: f32,
     pub keys_note: String,
@@ -203,6 +215,7 @@ pub fn build(i: &LongInputs) -> Long {
     weekday(&mut l, r, i.today);
     hourly(&mut l, x, i.day_start);
     apps(&mut l, r, x);
+    categories(&mut l, x);
     l.records = records(r, x, i.day_start, i.tz);
     keyboard(&mut l, r, x);
     let m = view::mouse(r);
@@ -484,6 +497,29 @@ fn apps(l: &mut Long, r: &Report, x: &ReportExtras) {
             percent(a.share)
         );
     }
+}
+
+fn categories(l: &mut Long, x: &ReportExtras) {
+    let total: i64 = x.web_categories.iter().map(|c| c.secs).sum();
+    if total <= 0 {
+        return;
+    }
+    let max = x.web_categories.first().map_or(1, |c| c.secs).max(1);
+    l.categories_caption = format!(
+        "浏览器里的网站时长一共 {}，按类目汇总",
+        format_duration(total)
+    );
+    l.categories = x
+        .web_categories
+        .iter()
+        .map(|c| Category {
+            name: c.name.clone(),
+            duration: format_duration(c.secs),
+            percent: percent(c.secs as f64 / total as f64),
+            share: c.secs as f32 / max as f32,
+            count: format!("{} 个网站", c.domains),
+        })
+        .collect();
 }
 
 fn records(r: &Report, x: &ReportExtras, start: DayStart, tz: &dyn TimeZone) -> Vec<Record> {

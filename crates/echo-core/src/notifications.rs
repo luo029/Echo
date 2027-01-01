@@ -15,6 +15,10 @@ pub const KIND_EYE: &str = "eye";
 pub const KIND_LATE_NIGHT: &str = "late_night";
 /// 应用额度
 pub const KIND_APP_LIMIT: &str = "app_limit";
+/// 网站额度 / 连续浏览提醒
+pub const KIND_WEB_LIMIT: &str = "web_limit";
+/// 番茄钟专注 / 休息结束
+pub const KIND_FOCUS: &str = "focus";
 /// 早安仪式
 pub const KIND_MORNING: &str = "morning";
 /// 收工仪式（今日回响）

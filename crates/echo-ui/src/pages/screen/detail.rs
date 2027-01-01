@@ -16,11 +16,34 @@ use super::view::{app_name, clock, hours_from_start, percent};
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DomainView {
     pub domain: String,
+    /// 网站分类（自定义或内置）
+    pub category: String,
     pub duration: String,
     /// 形如「12 次」；旧数据没有访问记录时为空串
     pub visits: String,
     pub share: String,
     pub value: f32,
+}
+
+/// 单独统计的子页面。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PageView {
+    pub domain: String,
+    pub page: String,
+    pub duration: String,
+    pub visits: String,
+    pub share: String,
+    pub value: f32,
+}
+
+/// 按类目汇总的网站时长。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CategoryView {
+    pub name: String,
+    pub duration: String,
+    pub share: String,
+    pub value: f32,
+    pub count: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -36,8 +59,12 @@ pub struct DetailView {
     pub daily_title: String,
     pub daily: Vec<SimpleBar>,
     pub hourly: Vec<SimpleBar>,
-    /// 浏览器按域名统计的网站时长排行（空表示不是浏览器或没有数据）
+    /// 按域名统计的网站时长排行（空表示不是浏览器或没有数据）
     pub domains: Vec<DomainView>,
+    /// 网站分类汇总
+    pub categories: Vec<CategoryView>,
+    /// 命中的子页面单独排行
+    pub pages: Vec<PageView>,
     pub has_data: bool,
 }
 
@@ -58,6 +85,10 @@ pub struct DetailInputs<'a> {
     pub names: &'a HashMap<AppId, String>,
     /// 区间内该应用的网站时长（仅浏览器有）
     pub domains: &'a [echo_core::stats::WebDomain],
+    /// 区间内单独统计的子页面
+    pub pages: &'a [echo_core::stats::WebPage],
+    /// 网站规则（分类等）
+    pub web: &'a echo_core::config::Web,
 }
 
 pub fn build(i: &DetailInputs) -> DetailView {
@@ -160,8 +191,10 @@ pub fn build(i: &DetailInputs) -> DetailView {
     let domains = i
         .domains
         .iter()
+        .take(12)
         .map(|d| DomainView {
             domain: d.domain.clone(),
+            category: i.web.category_of(&d.domain),
             duration: format_duration(d.secs),
             visits: if d.visits > 0 {
                 format!("{} 次", d.visits)
@@ -170,6 +203,51 @@ pub fn build(i: &DetailInputs) -> DetailView {
             },
             share: percent(d.secs as f64 / domain_total.max(1) as f64),
             value: d.secs as f32 / domain_max as f32,
+        })
+        .collect();
+
+    // 分类汇总：按区间内全部网站时长聚合
+    let mut groups: Vec<(String, i64, usize)> = Vec::new();
+    for d in i.domains {
+        let name = i.web.category_of(&d.domain);
+        match groups.iter_mut().find(|(n, _, _)| n == &name) {
+            Some((_, secs, count)) => {
+                *secs += d.secs;
+                *count += 1;
+            }
+            None => groups.push((name, d.secs, 1)),
+        }
+    }
+    groups.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let category_max = groups.iter().map(|g| g.1).max().unwrap_or(0).max(1);
+    let categories = groups
+        .iter()
+        .map(|(name, secs, count)| CategoryView {
+            name: name.clone(),
+            duration: format_duration(*secs),
+            share: percent(*secs as f64 / domain_total.max(1) as f64),
+            value: *secs as f32 / category_max as f32,
+            count: format!("{count} 个网站"),
+        })
+        .collect();
+
+    let page_total: i64 = i.pages.iter().map(|p| p.secs).sum();
+    let page_max = i.pages.iter().map(|p| p.secs).max().unwrap_or(0).max(1);
+    let pages = i
+        .pages
+        .iter()
+        .take(12)
+        .map(|p| PageView {
+            domain: p.domain.clone(),
+            page: p.page.clone(),
+            duration: format_duration(p.secs),
+            visits: if p.visits > 0 {
+                format!("{} 次", p.visits)
+            } else {
+                String::new()
+            },
+            share: percent(p.secs as f64 / page_total.max(1) as f64),
+            value: p.secs as f32 / page_max as f32,
         })
         .collect();
 
@@ -190,6 +268,8 @@ pub fn build(i: &DetailInputs) -> DetailView {
         daily,
         hourly,
         domains,
+        categories,
+        pages,
         has_data: total > 0,
     }
 }

@@ -24,6 +24,57 @@ pub struct Config {
     pub dnd: Dnd,
     pub update: Update,
     pub sync: Sync,
+    pub web: Web,
+}
+
+// ---------------------------------------------------------------- 浏览器网站统计
+
+/// 浏览器网站统计规则与限额。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Web {
+    /// 白名单：`example.com` 或 `example.com/private`，命中的网站/路径不统计
+    pub whitelist: Vec<String>,
+    /// 子页面规则：`bilibili.com/video/`、`youtube.com/watch`，命中的页面单独统计
+    pub subpages: Vec<String>,
+    /// 自定义分类：一行一个 `类目: 域名1, 域名2`，优先于内置分类
+    pub categories: Vec<String>,
+    /// 单个网站每日时长限额（分钟，0 = 关闭），到 80% 和 100% 各提醒一次
+    pub daily_limit_minutes: u32,
+    /// 单个网站单次连续浏览限额（分钟，0 = 关闭）
+    pub session_limit_minutes: u32,
+    /// 番茄钟专注时长（分钟）
+    pub focus_minutes: u32,
+    /// 番茄钟休息时长（分钟，0 = 不自动休息）
+    pub break_minutes: u32,
+}
+
+impl Default for Web {
+    fn default() -> Self {
+        Web {
+            whitelist: Vec::new(),
+            subpages: Vec::new(),
+            categories: Vec::new(),
+            daily_limit_minutes: 0,
+            session_limit_minutes: 0,
+            focus_minutes: 25,
+            break_minutes: 5,
+        }
+    }
+}
+
+impl Web {
+    pub fn is_whitelisted(&self, domain: &str, path: &str) -> bool {
+        crate::web_rules::is_whitelisted(&self.whitelist, domain, path)
+    }
+
+    pub fn match_subpage(&self, domain: &str, path: &str) -> Option<String> {
+        crate::web_rules::match_subpage(&self.subpages, domain, path)
+    }
+
+    pub fn category_of(&self, domain: &str) -> String {
+        crate::web_rules::category_of(&self.categories, domain)
+    }
 }
 
 // ---------------------------------------------------------------- 更新

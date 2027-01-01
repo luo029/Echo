@@ -37,6 +37,7 @@ fn extras() -> ReportExtras {
         top_keys: vec![(0x20, "空格", 12_000), (0x45, "E", 3000)],
         top_shortcuts: vec![("Ctrl+C".into(), 40), ("Ctrl+Shift+T".into(), 10)],
         first_use_avg: Some(9 * 3600 + 8 * 60),
+        web_categories: Vec::new(),
     }
 }
 

@@ -52,7 +52,9 @@ impl SnoozeKind {
             ReminderKind::Sedentary { .. } => Some(SnoozeKind::Sedentary),
             ReminderKind::EyeCare => Some(SnoozeKind::Eye),
             ReminderKind::LateNight { .. } => Some(SnoozeKind::LateNight),
-            ReminderKind::AppLimit { .. } => None,
+            ReminderKind::AppLimit { .. }
+            | ReminderKind::WebLimit { .. }
+            | ReminderKind::WebSession { .. } => None,
         }
     }
 }
@@ -138,6 +140,8 @@ mod tests {
             away_since: None,
             dnd: DndInput::default(),
             app_usage_today: &[],
+            web_usage_today: &[],
+            web_sessions: &[],
         };
         st.tick(&t, cfg, &TZ)
             .into_iter()

@@ -203,6 +203,26 @@ CREATE INDEX idx_web_minute_ts ON web_minute(minute_ts);
     r#"
 ALTER TABLE web_minute ADD COLUMN visits INTEGER NOT NULL DEFAULT 0;
 "#,
+    // v8：网站子页面统计 + 专注会话（番茄钟）
+    r#"
+CREATE TABLE web_page_minute (
+  minute_ts INTEGER NOT NULL,
+  exe       TEXT NOT NULL,
+  domain    TEXT NOT NULL,
+  page      TEXT NOT NULL,
+  secs      INTEGER NOT NULL DEFAULT 0,
+  visits    INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (minute_ts, exe, domain, page)
+) WITHOUT ROWID;
+CREATE INDEX idx_web_page_minute_ts ON web_page_minute(minute_ts);
+CREATE TABLE focus_session (
+  start_ts     INTEGER PRIMARY KEY,
+  end_ts       INTEGER NOT NULL,
+  planned_secs INTEGER NOT NULL,
+  actual_secs  INTEGER NOT NULL,
+  completed    INTEGER NOT NULL
+);
+"#,
 ];
 
 #[derive(Debug)]
@@ -601,6 +621,50 @@ impl Db {
             "INSERT INTO web_minute(minute_ts, exe, domain, secs, visits) VALUES (?1, ?2, ?3, 0, 1)
              ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET visits = visits + 1",
             params![minute_ts, exe, domain],
+        )?;
+        Ok(())
+    }
+
+    /// 记某个子页面的使用秒数和访问次数（分钟 × 浏览器 × 域名 × 页面）。
+    pub fn add_web_page(
+        &self,
+        minute_ts: i64,
+        exe: &str,
+        domain: &str,
+        page: &str,
+        secs: i64,
+        visits: i64,
+    ) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO web_page_minute(minute_ts, exe, domain, page, secs, visits)
+             VALUES (?1, ?2, ?3, ?4, MAX(0, ?5), MAX(0, ?6))
+             ON CONFLICT(minute_ts, exe, domain, page) DO UPDATE SET
+               secs = secs + excluded.secs,
+               visits = visits + excluded.visits",
+            params![minute_ts, exe, domain, page, secs, visits],
+        )?;
+        Ok(())
+    }
+
+    /// 记录一次专注会话（番茄钟）。
+    pub fn add_focus_session(
+        &self,
+        start_ts: i64,
+        end_ts: i64,
+        planned_secs: i64,
+        actual_secs: i64,
+        completed: bool,
+    ) -> Result<()> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO focus_session(start_ts, end_ts, planned_secs, actual_secs, completed)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                start_ts,
+                end_ts,
+                planned_secs.max(0),
+                actual_secs.max(0),
+                if completed { 1 } else { 0 }
+            ],
         )?;
         Ok(())
     }

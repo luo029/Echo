@@ -36,6 +36,8 @@ pub const DATA_TABLES: &[&str] = &[
     "sync_key_hour",
     "sync_shortcut",
     "web_minute",
+    "web_page_minute",
+    "focus_session",
 ];
 
 /// 删除全部数据时保留的 meta 键。

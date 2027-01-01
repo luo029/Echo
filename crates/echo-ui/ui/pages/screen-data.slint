@@ -16,12 +16,33 @@ export struct ScreenStat { label: string, value: string, sub: string }
 /// 浏览器详情里的一个网站。
 export struct ScreenDomain {
     domain: string,
+    /// 网站分类（自定义或内置）
+    category: string,
     duration: string,
     /// 形如「12 次」；旧数据为空
     visits: string,
     share: string,
     /// 相对第一名（0–1）
     value: float,
+}
+
+/// 单独统计的子页面。
+export struct ScreenPage {
+    domain: string,
+    page: string,
+    duration: string,
+    visits: string,
+    share: string,
+    value: float,
+}
+
+/// 网站分类汇总。
+export struct ScreenCategory {
+    name: string,
+    duration: string,
+    share: string,
+    value: float,
+    count: string,
 }
 
 /// 单个应用详情。
@@ -39,6 +60,8 @@ export struct ScreenDetail {
     daily: [ScreenSimpleBar],
     hourly: [ScreenSimpleBar],
     domains: [ScreenDomain],
+    categories: [ScreenCategory],
+    pages: [ScreenPage],
 }
 
 export struct DisplayChoice {

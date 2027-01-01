@@ -26,6 +26,7 @@ mod client;
 mod counts;
 mod dnd;
 mod events;
+mod focus;
 mod foreground;
 mod gamepad;
 mod idle;

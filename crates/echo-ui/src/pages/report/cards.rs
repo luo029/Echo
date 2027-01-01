@@ -8,8 +8,8 @@ use slint::{Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecMode
 use super::long::Long;
 use super::view::{self, Bar, Card, Kind, Pose};
 use crate::{
-    JinjinPose, LongApp, LongKey, LongPart, LongRecord, LongTile, ReportBar, ReportCardData,
-    ReportCardKind, ReportLongData, ReportRow,
+    JinjinPose, LongApp, LongCategory, LongKey, LongPart, LongRecord, LongTile, ReportBar,
+    ReportCardData, ReportCardKind, ReportLongData, ReportRow,
 };
 
 fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
@@ -140,11 +140,23 @@ pub fn long_to_slint(l: Long, icons: &[(AppId, Vec<u8>)]) -> ReportLongData {
                 })
                 .collect(),
         ),
+        categories_caption: l.categories_caption.into(),
+        categories: model(
+            l.categories
+                .into_iter()
+                .map(|c| LongCategory {
+                    name: c.name.into(),
+                    duration: c.duration.into(),
+                    percent: c.percent.into(),
+                    share: c.share,
+                    count: c.count.into(),
+                })
+                .collect(),
+        ),
         records: model(
             l.records
                 .into_iter()
-                .map(|r| LongRecord {
-                    icon: r.icon,
+                .map(|r| LongRecord {                    icon: r.icon,
                     label: r.label.into(),
                     value: r.value.into(),
                     sub: r.sub.into(),

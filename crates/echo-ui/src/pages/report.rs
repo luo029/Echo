@@ -166,6 +166,7 @@ impl ReportState {
             day_start: self.ctx.config().day_start(),
             tz: self.ctx.config().record.time_zone(),
             today,
+            web: self.ctx.config().web.clone(),
         };
         let mut tx = self.tx.borrow_mut();
         let sender = tx.get_or_insert_with(|| data::spawn_worker(deliver));

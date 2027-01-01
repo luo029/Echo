@@ -119,6 +119,55 @@ pub enum Request {
     WebVisit {
         domain: String,
     },
+    /// 新版扩展上报带路径的页面令牌集合：`host|encodeURIComponent(pathname + search)`。
+    WebTokens {
+        tokens: Vec<String>,
+    },
+    /// 扩展 popup 查询：当前域名今日时长、今日排行与专注状态。
+    PopupState {
+        domain: String,
+    },
+    /// 开始番茄钟专注（`minutes` 为 `None` 时用配置的默认专注时长）。
+    FocusStart {
+        minutes: Option<u32>,
+    },
+    FocusStop,
+    FocusStatus,
+}
+
+/// 弹窗和首页用的网站摘要。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WebSiteSummary {
+    pub domain: String,
+    pub secs: i64,
+    pub visits: i64,
+}
+
+/// 番茄钟当前状态（`phase`：`idle` / `focus` / `break`）。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FocusState {
+    pub phase: String,
+    pub remaining_secs: i64,
+    pub planned_secs: i64,
+    pub started_at: Option<i64>,
+}
+
+/// 扩展 popup 和首页专注卡用的完整快照。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PopupState {
+    pub now: i64,
+    /// 今天全部浏览器合计的网站时长（秒）
+    pub total_secs: i64,
+    /// 当前网站今日摘要（弹窗从标签页取得域名后查）
+    pub current: Option<WebSiteSummary>,
+    /// 今日网站排行（按时长降序）
+    pub domains: Vec<WebSiteSummary>,
+    pub focus: FocusState,
+    pub focus_sessions_today: i64,
+    pub focus_secs_today: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -161,6 +210,8 @@ pub enum Response {
     Ok,
     LiveDelta(LiveDelta),
     Status(DaemonStatus),
+    Popup(PopupState),
+    Focus(FocusState),
     Error { message: String },
 }
 

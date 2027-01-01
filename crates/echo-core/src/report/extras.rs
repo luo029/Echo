@@ -41,6 +41,13 @@ impl LongestFocus {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebCategory {
+    pub name: String,
+    pub secs: i64,
+    pub domains: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ReportExtras {
     /// 按本地小时（0–23）的屏幕秒数
@@ -52,6 +59,8 @@ pub struct ReportExtras {
     pub top_shortcuts: Vec<(String, i64)>,
     /// 有记录的日子里，平均每天第一次使用的时刻（距本地 0 点的秒数，按「一天起点」之后计算，可能超过 86400）
     pub first_use_avg: Option<i64>,
+    /// 浏览器网站按类目汇总（按时长降序）
+    pub web_categories: Vec<WebCategory>,
 }
 
 pub fn report_extras(
@@ -59,6 +68,7 @@ pub fn report_extras(
     r: &Report,
     start: DayStart,
     tz: &dyn TimeZone,
+    web: &crate::config::Web,
 ) -> Result<ReportExtras> {
     let rules = crate::app_display::DisplayRules::read(conn)?;
     let mut spans = stats::focus_spans(conn, r.range)?;
@@ -119,6 +129,27 @@ pub fn report_extras(
         sum / firsts.len() as i64
     });
 
+    // 浏览器网站按类目汇总
+    let mut groups: Vec<WebCategory> = Vec::new();
+    for d in stats::web_domains_all(conn, r.range, 5000)? {
+        if d.secs <= 0 {
+            continue;
+        }
+        let name = web.category_of(&d.domain);
+        match groups.iter_mut().find(|g| g.name == name) {
+            Some(g) => {
+                g.secs += d.secs;
+                g.domains += 1;
+            }
+            None => groups.push(WebCategory {
+                name,
+                secs: d.secs,
+                domains: 1,
+            }),
+        }
+    }
+    groups.sort_by(|a, b| b.secs.cmp(&a.secs).then_with(|| a.name.cmp(&b.name)));
+
     Ok(ReportExtras {
         hourly,
         ranking,
@@ -126,5 +157,6 @@ pub fn report_extras(
         top_keys,
         top_shortcuts,
         first_use_avg,
+        web_categories: groups,
     })
 }

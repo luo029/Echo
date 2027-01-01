@@ -337,6 +337,7 @@ impl Daemon {
         self.input.reset();
         self.gamepad.reset();
         self.web.reset();
+        self.focus.reset();
         // 提醒状态也随数据一起清零（暂停期间可能又写回了旧状态，所以不从库里读）
         self.scheduler = crate::scheduler::Scheduler::default();
         let _ = self.scheduler.state.save(self.db.conn());
@@ -471,6 +472,20 @@ impl Daemon {
                 self.on_web_visit(&domain);
                 (Response::Ok, false)
             }
+            Request::WebTokens { tokens } => {
+                self.on_web_tokens(&tokens);
+                (Response::Ok, false)
+            }
+            Request::PopupState { domain } => (Response::Popup(self.popup_state(&domain)), false),
+            Request::FocusStart { minutes } => {
+                self.focus_start(minutes);
+                (Response::Focus(self.focus_status()), false)
+            }
+            Request::FocusStop => {
+                self.focus_stop();
+                (Response::Focus(self.focus_status()), false)
+            }
+            Request::FocusStatus => (Response::Focus(self.focus_status()), false),
             Request::SyncNow => {
                 let reply = if self.sync_worker.wake() {
                     Response::Ok

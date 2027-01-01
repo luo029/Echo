@@ -7,7 +7,9 @@ use std::time::SystemTime;
 use echo_core::config::Config;
 use echo_core::daytime;
 use echo_core::model::{AppId, SysEventKind, TimeRange};
+use echo_core::ipc::{FocusState, PopupState, WebSiteSummary};
 use echo_core::reminder::ritual::SessionEvent;
+use echo_core::web_rules::{normalize_host, split_token};
 use echo_core::{Db, stats};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Power::{
@@ -24,6 +26,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::foreground::Hook;
+use crate::focus::FocusTimer;
 use crate::gamepad::GamepadTracker;
 use crate::input::InputTracker;
 use crate::keyhook::KeyHook;
@@ -96,6 +99,8 @@ pub struct Daemon {
     pub media_source: Option<idle::Source>,
     /// 浏览器扩展上报的网站计时
     pub web: WebTracker,
+    /// 番茄钟专注计时
+    pub focus: FocusTimer,
     pub uwp_retries: u32,
     pub quitting: bool,
     /// 下一次启动后台检查更新的时间（Unix 秒）
@@ -165,6 +170,7 @@ impl Daemon {
             last_fg: std::ptr::null_mut(),
             media_source: None,
             web: WebTracker::default(),
+            focus: FocusTimer::default(),
             uwp_retries: 0,
             quitting: false,
             // 开机后先等 10 分钟，不和登录时的其他程序抢资源
@@ -440,8 +446,13 @@ impl Daemon {
         self.on_web_domains(&[domain.to_string()]);
     }
 
-    /// 浏览器扩展经 Native Messaging 上报当前计时集合：聚焦标签页 + 所有正在出声的标签页域名。
+    /// 浏览器扩展经 Native Messaging 上报当前计时集合（旧版只带域名）。
     pub fn on_web_domains(&mut self, domains: &[String]) {
+        self.on_web_tokens(domains);
+    }
+
+    /// 新版扩展上报带路径的页面令牌集合（`host|encodeURIComponent(path+search)`）。
+    pub fn on_web_tokens(&mut self, tokens: &[String]) {
         let now = now_unix();
         if !self.rec.is_recording() || self.rec.is_away() || self.rec.current_app().is_none() {
             self.web.reset();
@@ -451,10 +462,12 @@ impl Daemon {
             self.web.reset();
             return;
         };
-        self.web.on_report(&self.db, &exe, domains, now);
+        self.web
+            .on_report(&self.db, &exe, tokens, now, &self.config.web);
     }
 
     /// 浏览器扩展上报一次网站访问（网页加载且域名变化时）；只在前台是浏览器时计入。
+    /// `domain` 可以是旧版纯域名，也可以是带路径的页面令牌。
     pub fn on_web_visit(&mut self, domain: &str) {
         if !self.rec.is_recording() || self.rec.is_away() {
             return;
@@ -462,8 +475,9 @@ impl Daemon {
         let Some(exe) = self.current_browser_exe() else {
             return;
         };
-        let domain = crate::web::normalize(domain);
-        if domain.is_empty() {
+        let (host, path) = split_token(domain);
+        let domain = normalize_host(&host);
+        if domain.is_empty() || self.config.web.is_whitelisted(&domain, &path) {
             return;
         }
         let now = now_unix();
@@ -471,6 +485,93 @@ impl Daemon {
         if let Err(e) = self.db.add_web_visit(minute, &exe, &domain) {
             echo_core::log_warn!("写入网站访问次数失败：{e}");
         }
+    }
+
+    /// 开始番茄钟。`minutes` 为空时用配置里的默认专注时长。
+    pub fn focus_start(&mut self, minutes: Option<u32>) {
+        let now = now_unix();
+        let minutes = minutes
+            .filter(|m| *m > 0)
+            .unwrap_or(self.config.web.focus_minutes.max(1));
+        self.focus
+            .start(minutes, self.config.web.break_minutes, now);
+        echo_core::log_info!("番茄钟开始：{minutes} 分钟");
+    }
+
+    pub fn focus_stop(&mut self) {
+        let now = now_unix();
+        self.focus.stop(&self.db, now);
+    }
+
+    /// 每 5 秒推进一次番茄钟，到点弹通知。
+    fn tick_focus(&mut self, now: i64) {
+        if let Some(ev) = self.focus.tick(&self.db, now) {
+            if let Some(minutes) = ev.focus_done {
+                let body = if self.config.web.break_minutes > 0 {
+                    format!("完成了 {minutes} 分钟专注，休息 {} 分钟吧", self.config.web.break_minutes)
+                } else {
+                    format!("完成了 {minutes} 分钟专注，辛苦了")
+                };
+                self.notify_focus(now, "专注完成", &body);
+            }
+            if ev.break_done {
+                self.notify_focus(now, "休息结束", "准备好了就再开一轮专注吧");
+            }
+        }
+    }
+
+    /// 扩展 popup / 首页专注卡用的快照。
+    pub fn popup_state(&self, domain: &str) -> PopupState {
+        let now = now_unix();
+        let ds = self.config.day_start();
+        let day = daytime::logical_day(now, ds, &self.tz);
+        let range = TimeRange::from(daytime::day_range(day, ds, &self.tz));
+        let rows = stats::web_domains_all(self.db.conn(), range, 200).unwrap_or_else(|e| {
+            echo_core::log_warn!("查询今日网站排行失败：{e}");
+            Vec::new()
+        });
+        // 未落盘的内存数据也并进去（网站计时通常已即时写库，这里主要兜底）
+        let mut domains: Vec<WebSiteSummary> = rows
+            .into_iter()
+            .map(|r| WebSiteSummary {
+                domain: r.domain,
+                secs: r.secs,
+                visits: r.visits,
+            })
+            .collect();
+        let total_secs = domains.iter().map(|d| d.secs).sum();
+        let domain = normalize_host(domain);
+        let current = if domain.is_empty() {
+            None
+        } else {
+            domains
+                .iter()
+                .find(|d| d.domain.eq_ignore_ascii_case(&domain))
+                .cloned()
+                .or_else(|| {
+                    Some(WebSiteSummary {
+                        domain,
+                        secs: 0,
+                        visits: 0,
+                    })
+                })
+        };
+        domains.truncate(8);
+        let focus_summary = stats::focus_summary(self.db.conn(), range.start, range.end)
+            .unwrap_or_default();
+        PopupState {
+            now,
+            total_secs,
+            current,
+            domains,
+            focus: self.focus.state(now),
+            focus_sessions_today: focus_summary.sessions,
+            focus_secs_today: focus_summary.secs,
+        }
+    }
+
+    pub fn focus_status(&self) -> FocusState {
+        self.focus.state(now_unix())
     }
 
     pub fn tick(&mut self) {
@@ -494,6 +595,7 @@ impl Daemon {
         } else {
             self.web.reset();
         }
+        self.tick_focus(now);
         if self.rec.is_recording() {
             self.poll_gamepad(true);
             let last = idle::last_input_ts(now).max(self.gamepad.last_input_ts());

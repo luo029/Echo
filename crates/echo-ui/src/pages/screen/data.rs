@@ -20,6 +20,7 @@ use std::rc::Rc;
 
 pub struct Job {
     pub record: echo_core::config::Record,
+    pub web: echo_core::config::Web,
     pub periodic: bool,
     pub seq: u64,
     pub period: Period,
@@ -214,18 +215,22 @@ impl Worker {
             names: &self.names,
         });
 
-        let domains = job
+        let (domains, pages) = job
             .detail
             .map(|app_id| {
                 let exe = self.exe_names.get(&app_id).cloned().unwrap_or_default();
                 if exe.is_empty() {
-                    return Vec::new();
+                    return (Vec::new(), Vec::new());
                 }
                 self.db()
-                    .and_then(|db| {
-                        stats::web_domains(db.conn(), &exe, range, 12)
+                    .map(|db| {
+                        let domains = stats::web_domains(db.conn(), &exe, range, 200)
                             .map_err(|e| echo_core::log_warn!("屏幕使用：网站统计查询失败：{e}"))
-                            .ok()
+                            .unwrap_or_default();
+                        let pages = stats::web_pages(db.conn(), &exe, range, 50)
+                            .map_err(|e| echo_core::log_warn!("屏幕使用：子页面统计查询失败：{e}"))
+                            .unwrap_or_default();
+                        (domains, pages)
                     })
                     .unwrap_or_default()
             })
@@ -246,6 +251,8 @@ impl Worker {
                 first_seen: self.first_seen.get(&app_id).copied(),
                 names: &self.names,
                 domains: &domains,
+                pages: &pages,
+                web: &job.web,
             })
         });
 

@@ -29,6 +29,11 @@ use crate::{AppWindow, DeveloperData, ListedApp, Page, SettingsData, theme};
 const IDLE_OPTIONS: [u32; 5] = [3, 5, 10, 15, 30];
 /// 一天的起点下拉框：0:00–6:00 每半小时一项，共 13 项。
 const DAY_START_SLOTS: i32 = 13;
+/// 浏览器网站限额可选项（0 = 关闭）。
+const WEB_DAILY_OPTIONS: [u32; 9] = [0, 15, 30, 45, 60, 90, 120, 180, 240];
+const WEB_SESSION_OPTIONS: [u32; 7] = [0, 15, 30, 45, 60, 90, 120];
+const WEB_FOCUS_OPTIONS: [u32; 7] = [15, 20, 25, 30, 45, 60, 90];
+const WEB_BREAK_OPTIONS: [u32; 6] = [0, 5, 10, 15, 20, 30];
 
 /// 页面状态（只在界面线程使用）。
 #[derive(Default)]
@@ -202,6 +207,52 @@ pub(crate) fn load_from_config(ui: &AppWindow, ctx: &AppCtx) {
     data.set_day_start_text(format!("{}:{:02}", r.day_start_hour, r.day_start_minute).into());
     data.set_idle_index(idle_index(r.idle_minutes));
     data.set_idle_text(format!("{} 分钟", r.idle_minutes).into());
+
+    let w = &cfg.web;
+    let strings = |v: &[String]| -> ModelRc<slint::SharedString> {
+        ModelRc::new(VecModel::from_iter(v.iter().map(|s| s.as_str().into())))
+    };
+    data.set_web_whitelist(strings(&w.whitelist));
+    data.set_web_subpages(strings(&w.subpages));
+    data.set_web_categories(strings(&w.categories));
+    let opts = |vals: &[u32], off: &str| -> ModelRc<slint::SharedString> {
+        ModelRc::new(VecModel::from_iter(vals.iter().map(|&m| {
+            let text: slint::SharedString = if m == 0 {
+                off.into()
+            } else {
+                format!("{m} 分钟").into()
+            };
+            text
+        })))
+    };
+    data.set_web_daily_options(opts(&WEB_DAILY_OPTIONS, "关闭"));
+    data.set_web_session_options(opts(&WEB_SESSION_OPTIONS, "关闭"));
+    data.set_web_focus_options(opts(&WEB_FOCUS_OPTIONS, ""));
+    data.set_web_break_options(opts(&WEB_BREAK_OPTIONS, "不休息"));
+    data.set_web_daily_index(
+        WEB_DAILY_OPTIONS
+            .iter()
+            .position(|&m| m == w.daily_limit_minutes)
+            .map_or(0, |i| i as i32),
+    );
+    data.set_web_session_index(
+        WEB_SESSION_OPTIONS
+            .iter()
+            .position(|&m| m == w.session_limit_minutes)
+            .map_or(0, |i| i as i32),
+    );
+    data.set_web_focus_index(
+        WEB_FOCUS_OPTIONS
+            .iter()
+            .position(|&m| m == w.focus_minutes)
+            .map_or(2, |i| i as i32),
+    );
+    data.set_web_break_index(
+        WEB_BREAK_OPTIONS
+            .iter()
+            .position(|&m| m == w.break_minutes)
+            .map_or(1, |i| i as i32),
+    );
 }
 
 // ---------------------------------------------------------------- 记录
@@ -330,6 +381,98 @@ fn setup_record(ui: &AppWindow, ctx: &Rc<AppCtx>) {
             r.excluded_paths.retain(|p| !same_folder(p, path.as_str()));
         });
     });
+
+    // ---- 浏览器网站统计：白名单 / 子页面 / 分类 / 限额 / 番茄钟时长
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_add_whitelist(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let rule = ui.global::<SettingsData>().get_web_whitelist_input().trim().to_string();
+        if rule.is_empty() || c.config().web.whitelist.iter().any(|r| r == &rule) {
+            return;
+        }
+        if save_web(&ui, &c, |w| w.whitelist.push(rule)) {
+            ui.global::<SettingsData>().set_web_whitelist_input("".into());
+        }
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_add_subpage(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let rule = ui.global::<SettingsData>().get_web_subpage_input().trim().to_string();
+        if rule.is_empty() || c.config().web.subpages.iter().any(|r| r == &rule) {
+            return;
+        }
+        if save_web(&ui, &c, |w| w.subpages.push(rule)) {
+            ui.global::<SettingsData>().set_web_subpage_input("".into());
+        }
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_add_category(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let rule = ui.global::<SettingsData>().get_web_category_input().trim().to_string();
+        if rule.is_empty() || c.config().web.categories.iter().any(|r| r == &rule) {
+            return;
+        }
+        if save_web(&ui, &c, |w| w.categories.push(rule)) {
+            ui.global::<SettingsData>().set_web_category_input("".into());
+        }
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_remove_rule(move |kind, value| {
+        let Some(ui) = weak.upgrade() else { return };
+        let value = value.to_string();
+        save_web(&ui, &c, |w| match kind {
+            0 => w.whitelist.retain(|r| r != &value),
+            1 => w.subpages.retain(|r| r != &value),
+            2 => w.categories.retain(|r| r != &value),
+            _ => {}
+        });
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_set_daily(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Some(&minutes) = usize::try_from(i).ok().and_then(|i| WEB_DAILY_OPTIONS.get(i)) else {
+            return;
+        };
+        save_web(&ui, &c, |w| w.daily_limit_minutes = minutes);
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_set_session(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Some(&minutes) = usize::try_from(i).ok().and_then(|i| WEB_SESSION_OPTIONS.get(i)) else {
+            return;
+        };
+        save_web(&ui, &c, |w| w.session_limit_minutes = minutes);
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_set_focus(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Some(&minutes) = usize::try_from(i).ok().and_then(|i| WEB_FOCUS_OPTIONS.get(i)) else {
+            return;
+        };
+        save_web(&ui, &c, |w| w.focus_minutes = minutes);
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_web_set_break(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Some(&minutes) = usize::try_from(i).ok().and_then(|i| WEB_BREAK_OPTIONS.get(i)) else {
+            return;
+        };
+        save_web(&ui, &c, |w| w.break_minutes = minutes);
+    });
+}
+
+fn save_web(ui: &AppWindow, ctx: &AppCtx, edit: impl FnOnce(&mut echo_core::config::Web)) -> bool {
+    let saved = ctx.update_config(|c| edit(&mut c.web));
+    ui.global::<SettingsData>().set_record_failed(!saved);
+    load_from_config(ui, ctx);
+    saved
 }
 
 fn save_record(ui: &AppWindow, ctx: &AppCtx, edit: impl FnOnce(&mut echo_core::config::Record)) {

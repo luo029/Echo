@@ -30,6 +30,7 @@ pub fn load(
     start: DayStart,
     today: Date,
     tz: ConfiguredTz,
+    web: &echo_core::config::Web,
 ) -> echo_core::db::Result<Loaded> {
     let conn = db.conn();
     let since = stats::together_since(conn)?
@@ -63,7 +64,7 @@ pub fn load(
         latest_pos,
         day_start: start,
     });
-    let extras = report::report_extras(conn, &r, start, &tz)?;
+    let extras = report::report_extras(conn, &r, start, &tz, web)?;
     let long = long::build(&LongInputs {
         tz: &tz,
         report: &r,
@@ -105,6 +106,7 @@ pub struct Job {
     pub day_start: DayStart,
     pub tz: ConfiguredTz,
     pub today: Date,
+    pub web: echo_core::config::Web,
 }
 
 pub struct Output {
@@ -128,7 +130,7 @@ pub fn spawn_worker(deliver: fn(Output) -> bool) -> mpsc::Sender<Job> {
                     db = open_db();
                 }
                 let loaded = db.as_ref().and_then(|db| {
-                    load(db, job.period, job.day_start, job.today, job.tz)
+                    load(db, job.period, job.day_start, job.today, job.tz, &job.web)
                         .map_err(|e| echo_core::log_error!("报告：查询失败：{e}"))
                         .ok()
                 });

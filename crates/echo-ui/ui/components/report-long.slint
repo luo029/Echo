@@ -14,7 +14,7 @@ import { Icons } from "icons.slint";
 import { Jinjin } from "jinjin.slint";
 import { TabularNumber } from "number.slint";
 import {
-    ReportLongData, ReportBar, ReportRow, LongTile, LongApp, LongRecord, LongKey, LongPart
+    ReportLongData, ReportBar, ReportRow, LongTile, LongApp, LongRecord, LongKey, LongPart, LongCategory
 } from "report-types.slint";
 import { ReportStatRows } from "report-parts.slint";
 
@@ -488,6 +488,44 @@ component LongAppRows {
     }
 }
 
+// ---------------------------------------------------------------- 05 网站分类
+
+component LongCategoryRows {
+    in property <[LongCategory]> categories;
+
+    VerticalLayout {
+        spacing: Theme.space-16;
+        for c in root.categories: VerticalLayout {
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: Theme.space-8;
+                Label { text: c.name; style: Theme.body-strong; overflow: elide; horizontal-stretch: 1; }
+                Label { text: c.count; style: Theme.caption; color: Theme.text-3; }
+                Label { text: c.duration; style: Theme.body; color: Theme.text-2; }
+                Label {
+                    width: 40px;
+                    text: c.percent;
+                    style: Theme.caption;
+                    color: Theme.text-3;
+                    horizontal-alignment: right;
+                }
+            }
+            track := Rectangle {
+                height: 6px;
+                border-radius: Theme.radius-full;
+                background: Theme.surface-2;
+                Rectangle {
+                    x: 0;
+                    width: max(self.height, track.width * max(0, min(1, c.share)));
+                    height: parent.height;
+                    border-radius: Theme.radius-full;
+                    background: Theme.accent;
+                }
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- 05 高光时刻
 
 component LongRecords {
@@ -717,6 +755,20 @@ export component ReportLong inherits VerticalLayout {
 
     LongSection {
         number: "05";
+        title: "网站分类";
+        caption: root.data.categories-caption;
+        LongPanel {
+            if root.data.categories.length > 0: LongCategoryRows { categories: root.data.categories; }
+            if root.data.categories.length == 0: Label {
+                text: "这段时间还没有浏览器网站记录";
+                style: Theme.body;
+                color: Theme.text-3;
+            }
+        }
+    }
+
+    LongSection {
+        number: "06";
         title: "高光时刻";
         LongPanel {
             LongRecords { records: root.data.records; }
@@ -724,7 +776,7 @@ export component ReportLong inherits VerticalLayout {
     }
 
     LongSection {
-        number: "06";
+        number: "07";
         title: "键盘";
         LongPanel {
             PanelHero {
@@ -743,7 +795,7 @@ export component ReportLong inherits VerticalLayout {
     }
 
     LongSection {
-        number: "07";
+        number: "08";
         title: "鼠标";
         LongPanel {
             PanelHero {

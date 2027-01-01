@@ -71,7 +71,14 @@ fn keys_preserve_day_counts_without_inventing_events() {
     assert_eq!(report.input.keys, 330);
     assert_eq!(report.keyboard.top_key, Some((67, 100)));
     assert_eq!(report.total_secs, 0);
-    let extra = report::report_extras(db.conn(), &report, r.day_start(), &r.time_zone()).unwrap();
+    let extra = report::report_extras(
+        db.conn(),
+        &report,
+        r.day_start(),
+        &r.time_zone(),
+        &Default::default(),
+    )
+    .unwrap();
     assert_eq!(extra.top_shortcuts, k.shortcuts);
     for table in [
         "key_hour",

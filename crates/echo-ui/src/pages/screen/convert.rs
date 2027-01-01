@@ -10,8 +10,9 @@ use super::detail::DetailView;
 use super::treemap::{Rect, TreemapBlock};
 use super::view::{self, ScreenView};
 use crate::{
-    ScreenAppRow, ScreenBar, ScreenBarSeg, ScreenData, ScreenDetail, ScreenDomain, ScreenHeatCell,
-    ScreenLegendItem, ScreenSimpleBar, ScreenStat, ScreenTick, ScreenTreemapBlock,
+    ScreenAppRow, ScreenBar, ScreenBarSeg, ScreenCategory, ScreenData, ScreenDetail, ScreenDomain,
+    ScreenHeatCell, ScreenLegendItem, ScreenPage, ScreenSimpleBar, ScreenStat, ScreenTick,
+    ScreenTreemapBlock,
 };
 
 fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
@@ -225,10 +226,36 @@ pub fn detail(v: &DetailView, icon: Option<Image>) -> ScreenDetail {
                 .iter()
                 .map(|d| ScreenDomain {
                     domain: d.domain.as_str().into(),
+                    category: d.category.as_str().into(),
                     duration: d.duration.as_str().into(),
                     visits: d.visits.as_str().into(),
                     share: d.share.as_str().into(),
                     value: d.value,
+                })
+                .collect(),
+        ),
+        categories: model(
+            v.categories
+                .iter()
+                .map(|c| ScreenCategory {
+                    name: c.name.as_str().into(),
+                    duration: c.duration.as_str().into(),
+                    share: c.share.as_str().into(),
+                    value: c.value,
+                    count: c.count.as_str().into(),
+                })
+                .collect(),
+        ),
+        pages: model(
+            v.pages
+                .iter()
+                .map(|p| ScreenPage {
+                    domain: p.domain.as_str().into(),
+                    page: p.page.as_str().into(),
+                    duration: p.duration.as_str().into(),
+                    visits: p.visits.as_str().into(),
+                    share: p.share.as_str().into(),
+                    value: p.value,
                 })
                 .collect(),
         ),

@@ -43,6 +43,7 @@ fn kind_tag(kind: &ReminderKind) -> &'static str {
         ReminderKind::EyeCare => nk::KIND_EYE,
         ReminderKind::LateNight { .. } => nk::KIND_LATE_NIGHT,
         ReminderKind::AppLimit { .. } => nk::KIND_APP_LIMIT,
+        ReminderKind::WebLimit { .. } | ReminderKind::WebSession { .. } => nk::KIND_WEB_LIMIT,
     }
 }
 
@@ -58,6 +59,8 @@ fn still_enabled(kind: &ReminderKind, cfg: &Config) -> bool {
                     .iter()
                     .any(|l| l.enabled && l.exe_name.eq_ignore_ascii_case(exe_name))
         }
+        ReminderKind::WebLimit { .. } => cfg.web.daily_limit_minutes > 0,
+        ReminderKind::WebSession { .. } => cfg.web.session_limit_minutes > 0,
     }
 }
 
@@ -90,6 +93,16 @@ impl Daemon {
         } else {
             Vec::new()
         };
+        let web_usage = if active {
+            self.web_usage_today(now)
+        } else {
+            Vec::new()
+        };
+        let web_sessions = if active {
+            self.web.sessions(now)
+        } else {
+            Vec::new()
+        };
         let tick = Tick {
             now,
             active,
@@ -100,6 +113,8 @@ impl Daemon {
                 Default::default()
             },
             app_usage_today: &usage,
+            web_usage_today: &web_usage,
+            web_sessions: &web_sessions,
         };
         let decisions = self.scheduler.state.tick(&tick, &self.config, &self.tz);
         if paused {
@@ -234,5 +249,49 @@ impl Daemon {
             }
         }
         out
+    }
+
+    /// 今天（逻辑日）所有浏览器合计的各网站秒数；没开每日限额时完全不查库。
+    fn web_usage_today(&self, now: i64) -> Vec<(String, i64)> {
+        if self.config.web.daily_limit_minutes == 0 {
+            return Vec::new();
+        }
+        let ds = self.config.day_start();
+        let day = daytime::logical_day(now, ds, &self.tz);
+        let range = TimeRange::from(daytime::day_range(day, ds, &self.tz));
+        match echo_core::stats::web_domains_all(self.db.conn(), range, 500) {
+            Ok(rows) => rows
+                .into_iter()
+                .map(|r| (r.domain, r.secs))
+                .collect(),
+            Err(e) => {
+                echo_core::log_warn!("查询网站时长失败：{e}");
+                Vec::new()
+            }
+        }
+    }
+
+    /// 番茄钟完成 / 休息结束的 Toast 通知（计入通知历史）。
+    pub fn notify_focus(&mut self, now: i64, title: &str, body: &str) {
+        let toast = Toast {
+            tag: nk::KIND_FOCUS,
+            title,
+            body,
+            illustration: "jinjin-tea",
+            launch: EchoUri::Open {
+                page: "home".into(),
+            }
+            .to_uri(),
+            actions: vec![Action::Dismiss {
+                label: "好的".into(),
+            }],
+        };
+        let shown = self.toaster.show(&toast);
+        echo_core::log_info!(
+            "番茄钟提醒：{} {}",
+            title,
+            if shown { "已发送" } else { "发送失败" }
+        );
+        self.log_notification(now, nk::KIND_FOCUS, title, body);
     }
 }

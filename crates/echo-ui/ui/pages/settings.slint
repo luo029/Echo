@@ -3,7 +3,7 @@
 
 import { Theme } from "../theme.slint";
 import { ScrollView, PageHeader, Card, Label, Divider, VDivider, Dropdown, Switch, Button, ButtonKind, Icon, Icons, Jinjin, JinjinPose } from "../components.slint";
-import { SettingsNav, ThemeChoice, SettingRow, AccentSwatch, AppPicker, ConfirmDialog } from "settings-parts.slint";
+import { SettingsNav, ThemeChoice, SettingRow, AccentSwatch, AppPicker, ConfirmDialog, SettingsTextField } from "settings-parts.slint";
 import { SyncData, SyncSection, SyncDialogs } from "settings-sync.slint";
 import { ChangelogData, ChangelogDialog } from "changelog.slint";
 import { DeveloperPanel } from "developer.slint";
@@ -73,6 +73,30 @@ export global SettingsData {
     in property <[string]> excluded-paths;
     callback add-excluded-path();
     callback remove-excluded-path(path: string);
+
+    // ---- 浏览器网站统计
+    in property <[string]> web-whitelist;
+    in property <[string]> web-subpages;
+    in property <[string]> web-categories;
+    in-out property <string> web-whitelist-input;
+    in-out property <string> web-subpage-input;
+    in-out property <string> web-category-input;
+    callback web-add-whitelist();
+    callback web-add-subpage();
+    callback web-add-category();
+    callback web-remove-rule(kind: int, value: string);
+    in property <[string]> web-daily-options;
+    in-out property <int> web-daily-index;
+    callback web-set-daily(index: int);
+    in property <[string]> web-session-options;
+    in-out property <int> web-session-index;
+    callback web-set-session(index: int);
+    in property <[string]> web-focus-options;
+    in-out property <int> web-focus-index;
+    callback web-set-focus(index: int);
+    in property <[string]> web-break-options;
+    in-out property <int> web-break-index;
+    callback web-set-break(index: int);
 
     // ---- 隐私与数据
     in property <bool> daemon-running;
@@ -541,6 +565,152 @@ export component SettingsPage {
                                         clicked => { SettingsData.remove-excluded-path(folder); }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    if root.section == 1: Card {
+                        flat: true;
+                        title: "浏览器网站统计";
+                        spacing: 0;
+
+                        SettingRow {
+                            title: "白名单";
+                            description: "命中的网站或路径不统计。整站写 example.com，只跳过某个路径写 example.com/private";
+                            HorizontalLayout {
+                                width: 320px;
+                                spacing: Theme.space-8;
+                                SettingsTextField {
+                                    placeholder: "example.com 或 example.com/private";
+                                    text <=> SettingsData.web-whitelist-input;
+                                }
+                                Button {
+                                    text: "添加";
+                                    clicked => { SettingsData.web-add-whitelist(); }
+                                }
+                            }
+                        }
+                        if SettingsData.web-whitelist.length > 0: VerticalLayout {
+                            padding-bottom: Theme.space-4;
+                            for rule in SettingsData.web-whitelist: Rectangle {
+                                height: 36px;
+                                border-radius: Theme.radius-sm;
+                                background: Theme.surface-2;
+                                HorizontalLayout {
+                                    padding-left: Theme.space-12;
+                                    spacing: Theme.space-12;
+                                    cross-axis-alignment: center;
+                                    Label { text: rule; horizontal-stretch: 1; overflow: elide; }
+                                    Button { kind: ButtonKind.text; text: "移除"; clicked => { SettingsData.web-remove-rule(0, rule); } }
+                                }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
+                            title: "单独统计的子页面";
+                            description: "命中的页面单独统计时长和访问次数，例如 bilibili.com/video/、youtube.com/watch";
+                            HorizontalLayout {
+                                width: 320px;
+                                spacing: Theme.space-8;
+                                SettingsTextField {
+                                    placeholder: "bilibili.com/video/";
+                                    text <=> SettingsData.web-subpage-input;
+                                }
+                                Button {
+                                    text: "添加";
+                                    clicked => { SettingsData.web-add-subpage(); }
+                                }
+                            }
+                        }
+                        if SettingsData.web-subpages.length > 0: VerticalLayout {
+                            padding-bottom: Theme.space-4;
+                            for rule in SettingsData.web-subpages: Rectangle {
+                                height: 36px;
+                                border-radius: Theme.radius-sm;
+                                background: Theme.surface-2;
+                                HorizontalLayout {
+                                    padding-left: Theme.space-12;
+                                    spacing: Theme.space-12;
+                                    cross-axis-alignment: center;
+                                    Label { text: rule; horizontal-stretch: 1; overflow: elide; }
+                                    Button { kind: ButtonKind.text; text: "移除"; clicked => { SettingsData.web-remove-rule(1, rule); } }
+                                }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
+                            title: "网站分类";
+                            description: "一行一个类目，格式「类目: 域名1, 域名2」，优先于内置分类；未命中的网站自动归类";
+                            HorizontalLayout {
+                                width: 320px;
+                                spacing: Theme.space-8;
+                                SettingsTextField {
+                                    placeholder: "摸鱼: bilibili.com, zhihu.com";
+                                    text <=> SettingsData.web-category-input;
+                                }
+                                Button {
+                                    text: "添加";
+                                    clicked => { SettingsData.web-add-category(); }
+                                }
+                            }
+                        }
+                        if SettingsData.web-categories.length > 0: VerticalLayout {
+                            padding-bottom: Theme.space-4;
+                            for rule in SettingsData.web-categories: Rectangle {
+                                height: 36px;
+                                border-radius: Theme.radius-sm;
+                                background: Theme.surface-2;
+                                HorizontalLayout {
+                                    padding-left: Theme.space-12;
+                                    spacing: Theme.space-12;
+                                    cross-axis-alignment: center;
+                                    Label { text: rule; horizontal-stretch: 1; overflow: elide; }
+                                    Button { kind: ButtonKind.text; text: "移除"; clicked => { SettingsData.web-remove-rule(2, rule); } }
+                                }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
+                            title: "网站每日限额";
+                            description: "单个网站每天累计到额度的 80% 和 100% 时各提醒一次，不拦截页面";
+                            Dropdown {
+                                width: 140px;
+                                items: SettingsData.web-daily-options;
+                                current-index <=> SettingsData.web-daily-index;
+                                selected(i) => { SettingsData.web-set-daily(i); }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
+                            title: "单次连续上限";
+                            description: "同一个网站连续浏览达到这个时长时提醒休息，切走再回来重新计时";
+                            Dropdown {
+                                width: 140px;
+                                items: SettingsData.web-session-options;
+                                current-index <=> SettingsData.web-session-index;
+                                selected(i) => { SettingsData.web-set-session(i); }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
+                            title: "专注时长";
+                            description: "番茄钟一轮专注的默认时长，扩展弹窗和首页都能开始";
+                            Dropdown {
+                                width: 140px;
+                                items: SettingsData.web-focus-options;
+                                current-index <=> SettingsData.web-focus-index;
+                                selected(i) => { SettingsData.web-set-focus(i); }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
+                            title: "休息时长";
+                            description: "专注结束后自动进入休息，到点再提醒你";
+                            Dropdown {
+                                width: 140px;
+                                items: SettingsData.web-break-options;
+                                current-index <=> SettingsData.web-break-index;
+                                selected(i) => { SettingsData.web-set-break(i); }
                             }
                         }
                     }

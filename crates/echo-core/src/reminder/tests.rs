@@ -14,6 +14,8 @@ fn tick(now: i64, active: bool) -> Tick<'static> {
         away_since: None,
         dnd: DndInput::default(),
         app_usage_today: &[],
+        web_usage_today: &[],
+        web_sessions: &[],
     }
 }
 

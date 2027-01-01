@@ -112,6 +112,16 @@ export struct LongApp {
     share: float,
 }
 
+/// 网站分类汇总的一行。
+export struct LongCategory {
+    name: string,
+    duration: string,
+    percent: string,
+    /// 相对第一类目的长度 0–1
+    share: float,
+    count: string,
+}
+
 /// 高光时刻的一行。`icon` 同 [`LongTile`]
 export struct LongRecord {
     icon: int,
@@ -166,6 +176,8 @@ export struct ReportLongData {
 
     apps-caption: string,
     apps: [LongApp],
+    categories-caption: string,
+    categories: [LongCategory],
     records: [LongRecord],
 
     keys: float,

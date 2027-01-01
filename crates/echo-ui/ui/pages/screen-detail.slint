@@ -127,6 +127,43 @@ export component ScreenAppDetail {
             }
         }
 
+        if !ScreenData.detail.loading && ScreenData.detail.categories.length > 0: Card {
+            horizontal-stretch: 1;
+            title: "网站分类";
+            spacing: Theme.space-12;
+
+            VerticalLayout {
+                spacing: Theme.space-8;
+                for c in ScreenData.detail.categories: VerticalLayout {
+                    spacing: Theme.space-4;
+                    HorizontalLayout {
+                        spacing: Theme.space-8;
+                        Label { text: c.name; horizontal-stretch: 1; font-weight: Theme.weight-semibold; overflow: elide; }
+                        Label { text: c.count; style: Theme.caption; color: Theme.text-2; }
+                        Label { text: c.duration; style: Theme.body-strong; }
+                        Label {
+                            text: c.share;
+                            style: Theme.caption;
+                            color: Theme.text-2;
+                            min-width: 44px;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    Rectangle {
+                        height: 4px;
+                        border-radius: 2px;
+                        background: Theme.surface-2;
+                        Rectangle {
+                            width: parent.width * c.value;
+                            height: parent.height;
+                            border-radius: 2px;
+                            background: root.app-color;
+                        }
+                    }
+                }
+            }
+        }
+
         if !ScreenData.detail.loading && ScreenData.detail.domains.length > 0: Card {
             horizontal-stretch: 1;
             title: "访问的网站";
@@ -143,6 +180,11 @@ export component ScreenAppDetail {
                             text: d.domain;
                             horizontal-stretch: 1;
                             overflow: elide;
+                        }
+                        if d.category != "": Label {
+                            text: "· " + d.category;
+                            style: Theme.caption;
+                            color: Theme.accent;
                         }
                         if d.visits != "": Label {
                             text: d.visits;
@@ -169,6 +211,55 @@ export component ScreenAppDetail {
                         background: Theme.surface-2;
                         Rectangle {
                             width: parent.width * d.value;
+                            height: parent.height;
+                            border-radius: 2px;
+                            background: root.app-color;
+                        }
+                    }
+                }
+            }
+        }
+
+        if !ScreenData.detail.loading && ScreenData.detail.pages.length > 0: Card {
+            horizontal-stretch: 1;
+            title: "单独统计的页面";
+            spacing: Theme.space-12;
+
+            VerticalLayout {
+                spacing: Theme.space-8;
+                for p in ScreenData.detail.pages: VerticalLayout {
+                    spacing: Theme.space-4;
+                    HorizontalLayout {
+                        spacing: Theme.space-8;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            preferred-width: 0px;
+                            spacing: 1px;
+                            Label { text: p.domain; style: Theme.body-strong; overflow: elide; }
+                            Label { text: p.page; style: Theme.caption; color: Theme.text-2; overflow: elide; }
+                        }
+                        if p.visits != "": Label {
+                            text: p.visits;
+                            style: Theme.caption;
+                            color: Theme.text-2;
+                            min-width: 48px;
+                            horizontal-alignment: right;
+                        }
+                        Label { text: p.duration; style: Theme.body-strong; }
+                        Label {
+                            text: p.share;
+                            style: Theme.caption;
+                            color: Theme.text-2;
+                            min-width: 44px;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    Rectangle {
+                        height: 4px;
+                        border-radius: 2px;
+                        background: Theme.surface-2;
+                        Rectangle {
+                            width: parent.width * p.value;
                             height: parent.height;
                             border-radius: 2px;
                             background: root.app-color;
