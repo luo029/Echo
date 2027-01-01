@@ -1,0 +1,146 @@
+// 设置 → 关于 →「功能更新」弹窗。
+// 数据由 Rust 侧 src/pages/changelog.rs 解析仓库根目录的 CHANGELOG.md 后填进 ChangelogData。
+
+import { Theme } from "../theme.slint";
+import { ScrollView, Label, Button, ButtonKind, Divider } from "../components.slint";
+
+/// 一条更新记录。heading / kind 只在同一组的第一条上显示。
+export struct ChangelogEntry {
+    heading: string,
+    kind: string,
+    title: string,
+    detail: string,
+    show-heading: bool,
+    show-kind: bool,
+}
+
+export global ChangelogData {
+    in-out property <bool> open;
+    in property <[ChangelogEntry]> entries;
+}
+
+/// 模态的「功能更新」记录列表。
+export component ChangelogDialog {
+    // 遮罩：吞掉所有点击
+    Rectangle {
+        background: Theme.dark ? Theme.bg.transparentize(0.3) : Theme.text.transparentize(0.72);
+        TouchArea {
+            clicked => { ChangelogData.open = false; }
+        }
+    }
+
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                ChangelogData.open = false;
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    card := Rectangle {
+        width: min(640px, root.width - 2 * Theme.space-24);
+        height: min(640px, root.height - 2 * Theme.space-24);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.surface;
+        drop-shadow-offset-x: Theme.shadow-pop.x;
+        drop-shadow-offset-y: Theme.shadow-pop.y;
+        drop-shadow-blur: Theme.shadow-pop.blur;
+        drop-shadow-color: Theme.shadow-pop.color;
+        accessible-role: groupbox;
+        accessible-label: "功能更新";
+
+        TouchArea { }
+
+        VerticalLayout {
+            padding: Theme.space-24;
+            spacing: Theme.space-12;
+
+            HorizontalLayout {
+                spacing: Theme.space-8;
+                Label { horizontal-stretch: 1; text: "功能更新"; style: Theme.heading; }
+                Button {
+                    kind: ButtonKind.text;
+                    text: "关闭";
+                    clicked => { ChangelogData.open = false; }
+                }
+            }
+            Label {
+                text: "Echo 自用分支的新功能、优化与修复记录，最新改动在最上面。";
+                style: Theme.caption;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+
+            if ChangelogData.entries.length == 0: Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.surface-2;
+                border-radius: Theme.radius-md;
+                Label {
+                    text: "还没有更新记录";
+                    width: parent.width;
+                    style: Theme.caption;
+                    color: Theme.text-2;
+                    horizontal-alignment: center;
+                    y: (parent.height - self.height) / 2;
+                }
+            }
+            if ChangelogData.entries.length > 0: ScrollView {
+                horizontal-stretch: 1;
+                max-content-width: 0px;
+                inset-x: 0px;
+                inset-top: Theme.space-4;
+                inset-bottom: Theme.space-4;
+                spacing: Theme.space-8;
+                VerticalLayout {
+                    padding-right: Theme.space-8;
+                    spacing: Theme.space-8;
+                    for e in ChangelogData.entries: VerticalLayout {
+                        spacing: Theme.space-8;
+                        if e.show-heading: VerticalLayout {
+                            padding-top: Theme.space-12;
+                            spacing: Theme.space-8;
+                            Label {
+                                text: e.heading;
+                                style: Theme.body-strong;
+                                color: Theme.accent-strong;
+                                wrap: word-wrap;
+                            }
+                            Divider { }
+                        }
+                        if e.show-kind: Label {
+                            text: e.kind;
+                            style: Theme.caption;
+                            color: Theme.text-2;
+                        }
+                        Rectangle {
+                            background: Theme.surface-2;
+                            border-radius: Theme.radius-md;
+                            VerticalLayout {
+                                padding: Theme.space-12;
+                                spacing: Theme.space-4;
+                                Label {
+                                    text: e.title;
+                                    style: Theme.body-strong;
+                                    wrap: word-wrap;
+                                }
+                                if e.detail != "": Label {
+                                    text: e.detail;
+                                    style: Theme.caption;
+                                    color: Theme.text-2;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

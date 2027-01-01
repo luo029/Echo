@@ -13,6 +13,7 @@ use crate::app::AppCtx;
 pub mod achievement;
 mod app_picker;
 pub(crate) mod archive;
+pub mod changelog;
 pub mod gamepad;
 pub mod home;
 mod input_stats;
@@ -28,6 +29,7 @@ pub(crate) mod timeline;
 pub fn setup_all(ui: &AppWindow, ctx: &Rc<AppCtx>) {
     app_picker::setup(ui, ctx);
     timeline::setup(ui);
+    changelog::setup(ui);
     home::setup(ui, ctx);
     screen::setup(ui, ctx);
     keyboard::setup(ui, ctx);

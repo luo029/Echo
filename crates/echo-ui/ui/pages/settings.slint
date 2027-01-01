@@ -5,6 +5,7 @@ import { Theme } from "../theme.slint";
 import { ScrollView, PageHeader, Card, Label, Divider, VDivider, Dropdown, Switch, Button, ButtonKind, Icon, Icons, Jinjin, JinjinPose } from "../components.slint";
 import { SettingsNav, ThemeChoice, SettingRow, AccentSwatch, AppPicker, ConfirmDialog } from "settings-parts.slint";
 import { SyncData, SyncSection, SyncDialogs } from "settings-sync.slint";
+import { ChangelogData, ChangelogDialog } from "changelog.slint";
 import { DeveloperPanel } from "developer.slint";
 import { MigrationPage, MigrationData } from "migration.slint";
 import { BirthdayPicker, BirthdayData } from "../components/celebrate-birthday.slint";
@@ -671,6 +672,16 @@ export component SettingsPage {
                         }
                         Divider { }
                         SettingRow {
+                            title: "功能更新";
+                            description: "查看每一次新功能、优化和修复记录";
+                            Button {
+                                kind: ButtonKind.text;
+                                text: "查看";
+                                clicked => { ChangelogData.open = true; }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
                             title: SettingsData.update-phase == 3 ? "发现新版本" : "检查更新";
                             description: SettingsData.update-text != "" ? SettingsData.update-text
                                 : "从 GitHub 获取最新版本，不会上传任何数据";
@@ -739,6 +750,10 @@ export component SettingsPage {
     }
     if SyncData.sync-editing || SyncData.sync-provider-picker-open
         || SyncData.sync-snapshots-open || SyncData.confirm-sync-rollback: SyncDialogs {
+        width: root.width;
+        height: root.height;
+    }
+    if ChangelogData.open: ChangelogDialog {
         width: root.width;
         height: root.height;
     }
