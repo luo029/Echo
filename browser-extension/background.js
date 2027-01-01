@@ -109,13 +109,28 @@ async function trackedTokens() {
   }
 }
 
+let beatSeq = 0;
+
 async function beat() {
+  const seq = ++beatSeq;
   const tokens = await trackedTokens();
+  // 查询标签页是异步的：较慢的旧一次查询回来时，如果已有更新的一轮，丢弃旧结果避免把旧集合写回去。
+  if (seq !== beatSeq) return;
   // 一直失焦时不用反复发空集合；只要令牌集合有变化或仍在网页上就发。
   const key = tokens.join(",");
   if (key === lastKey && key === "") return;
   lastKey = key;
   send({ tokens });
+}
+
+// 标签页加载、切页、出声状态变化常常在几十毫秒内连续触发多次，合并成一次查询上报。
+let beatTimer = null;
+function scheduleBeat() {
+  if (beatTimer) clearTimeout(beatTimer);
+  beatTimer = setTimeout(() => {
+    beatTimer = null;
+    beat();
+  }, 120);
 }
 
 function reportVisit(url) {
@@ -125,7 +140,7 @@ function reportVisit(url) {
 }
 
 chrome.tabs.onActivated.addListener(() => {
-  beat();
+  scheduleBeat();
 });
 chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (info.url) {
@@ -137,26 +152,26 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
     tabHost.set(tabId, host);
   }
   // 标签开始/停止出声、加载完成或网址变化时立刻重报令牌集合
-  if (info.url || info.status === "complete" || info.audible !== undefined) beat();
+  if (info.url || info.status === "complete" || info.audible !== undefined) scheduleBeat();
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
   tabHost.delete(tabId);
-  beat();
+  scheduleBeat();
 });
 chrome.tabs.onReplaced.addListener((addedTabId, removedTabId) => {
   tabHost.delete(removedTabId);
-  beat();
+  scheduleBeat();
 });
 chrome.windows.onFocusChanged.addListener(() => {
-  beat();
+  scheduleBeat();
 });
 chrome.runtime.onStartup.addListener(() => {
   tabHost.clear();
-  beat();
+  scheduleBeat();
 });
 chrome.runtime.onInstalled.addListener(() => {
   tabHost.clear();
-  beat();
+  scheduleBeat();
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

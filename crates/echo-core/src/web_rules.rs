@@ -21,7 +21,9 @@ pub fn normalize_host(host: &str) -> String {
     let host = host.strip_prefix("www.").unwrap_or(&host);
     if host == "localhost"
         || !host.contains('.')
-        || host.split('.').all(|p| p.chars().all(|c| c.is_ascii_digit()))
+        || host
+            .split('.')
+            .all(|p| p.chars().all(|c| c.is_ascii_digit()))
     {
         return host.to_string();
     }
@@ -113,6 +115,15 @@ fn domain_matches(rule_domain: &str, domain: &str) -> bool {
     domain == rule_domain || domain.ends_with(&format!(".{rule_domain}"))
 }
 
+/// 路径前缀是否命中：除字面前缀外，余下部分必须是空、`/` 或 `?`，
+/// 避免 `example.com/private` 误伤 `/privateer`、`/watch` 误伤 `/watchlater`。
+fn path_matches(path: &str, rule_path: &str) -> bool {
+    path == rule_path
+        || path
+            .strip_prefix(rule_path)
+            .is_some_and(|rest| rest.starts_with('/') || rest.starts_with('?'))
+}
+
 /// 是否命中白名单（整站或路径前缀）。
 pub fn is_whitelisted(rules: &[String], domain: &str, path: &str) -> bool {
     let domain = normalize_host(domain);
@@ -123,7 +134,7 @@ pub fn is_whitelisted(rules: &[String], domain: &str, path: &str) -> bool {
         domain_matches(&r.domain, &domain)
             && match &r.path {
                 None => true,
-                Some(p) => path.starts_with(p.as_str()),
+                Some(p) => path_matches(path, p),
             }
     })
 }
@@ -141,7 +152,7 @@ pub fn match_subpage(rules: &[String], domain: &str, path: &str) -> Option<Strin
         let Some(rule_path) = &r.path else {
             return false;
         };
-        domain_matches(&r.domain, &domain) && path.starts_with(rule_path.as_str())
+        domain_matches(&r.domain, &domain) && path_matches(path, rule_path)
     });
     if !hit {
         return None;
@@ -176,12 +187,8 @@ pub fn parse_categories(lines: &[String]) -> Vec<(String, Vec<String>)> {
                 if part.is_empty() {
                     return None;
                 }
-                let host = part
-                    .split(['/', '?'])
-                    .next()
-                    .unwrap_or(part)
-                    .strip_prefix("*.")
-                    .unwrap_or(part);
+                let host = part.split(['/', '?']).next().unwrap_or(part);
+                let host = host.strip_prefix("*.").unwrap_or(host);
                 let d = normalize_host(host);
                 (!d.is_empty()).then_some(d)
             })
@@ -383,7 +390,19 @@ mod tests {
         ];
         assert!(is_whitelisted(&rules, "example.com", "/anything"));
         assert!(is_whitelisted(&rules, "bilibili.com", "/private/x"));
+        assert!(is_whitelisted(&rules, "bilibili.com", "/private?tab=1"));
+        assert!(!is_whitelisted(&rules, "bilibili.com", "/privateer"));
         assert!(!is_whitelisted(&rules, "bilibili.com", "/video/1"));
+        assert!(is_whitelisted(
+            &["https://*.example.com".into()],
+            "example.com",
+            "/"
+        ));
+        assert!(is_whitelisted(
+            &["https://*.example.com".into()],
+            "www.example.com",
+            "/"
+        ));
     }
 
     #[test]
@@ -401,12 +420,18 @@ mod tests {
             Some("/watch?v=abc")
         );
         assert_eq!(match_subpage(&rules, "bilibili.com", "/"), None);
+        assert_eq!(match_subpage(&rules, "youtube.com", "/watchlater"), None);
+        assert_eq!(match_subpage(&rules, "bilibili.com", "/videos"), None);
     }
 
     #[test]
     fn categories_prefer_custom_then_builtin() {
         let custom = vec!["摸鱼: bilibili.com, zhihu.com".to_string()];
         assert_eq!(category_of(&custom, "bilibili.com"), "摸鱼");
+        assert_eq!(
+            category_of(&["自留: *.bilibili.com".into()], "live.bilibili.com"),
+            "自留"
+        );
         assert_eq!(category_of(&[], "bilibili.com"), "视频");
         assert_eq!(category_of(&[], "github.com"), "开发");
         assert_eq!(category_of(&[], "unknown-site.example"), "其他");

@@ -51,18 +51,19 @@ impl FocusTimer {
         if self.phase == Phase::Focus {
             let actual = (now - self.started_at).clamp(0, self.planned_secs);
             if actual >= 60 {
-                if let Err(e) = db.add_focus_session(
-                    self.started_at,
-                    now,
-                    self.planned_secs,
-                    actual,
-                    false,
-                ) {
+                if let Err(e) =
+                    db.add_focus_session(self.started_at, now, self.planned_secs, actual, false)
+                {
                     echo_core::log_warn!("写入专注会话失败：{e}");
                 }
             }
         }
         self.reset();
+    }
+
+    /// 当前是否正处于专注阶段（休息阶段不算）。
+    pub fn is_focusing(&self) -> bool {
+        self.phase == Phase::Focus
     }
 
     pub fn reset(&mut self) {
@@ -81,13 +82,9 @@ impl FocusTimer {
                     return None;
                 }
                 let actual = elapsed.clamp(0, self.planned_secs);
-                if let Err(e) = db.add_focus_session(
-                    self.started_at,
-                    now,
-                    self.planned_secs,
-                    actual,
-                    true,
-                ) {
+                if let Err(e) =
+                    db.add_focus_session(self.started_at, now, self.planned_secs, actual, true)
+                {
                     echo_core::log_warn!("写入专注会话失败：{e}");
                 }
                 let minutes = (self.planned_secs / 60).max(1) as u32;

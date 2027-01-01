@@ -18,7 +18,7 @@ use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecM
 
 use super::sync_model;
 use crate::app::AppCtx;
-use crate::{AppWindow, JinjinPose, HomeAppRow, HomeData, HomeWeekDay, Page, Router};
+use crate::{AppWindow, HomeAppRow, HomeData, HomeWeekDay, JinjinPose, Page, Router};
 
 struct HomeState {
     ui: slint::Weak<AppWindow>,
@@ -35,6 +35,9 @@ struct HomeState {
     apps: Rc<VecModel<HomeAppRow>>,
     week: Rc<VecModel<HomeWeekDay>>,
     pending_report: Cell<bool>,
+    /// 上次真正写进界面的视图与周报；数据没变时不重复刷新界面模型
+    last_view: RefCell<Option<view::HomeView>>,
+    last_report: RefCell<Option<Option<String>>>,
 }
 
 thread_local! {
@@ -56,6 +59,8 @@ pub fn setup(ui: &AppWindow, ctx: &Rc<AppCtx>) {
         apps: Rc::new(VecModel::default()),
         week: Rc::new(VecModel::default()),
         pending_report: Cell::new(false),
+        last_view: RefCell::new(None),
+        last_report: RefCell::new(None),
     });
     STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
 
@@ -179,6 +184,7 @@ impl HomeState {
     fn apply(&self, out: data::Output) {
         self.busy.set(false);
         let Some(ui) = self.ui.upgrade() else { return };
+        let fresh_icons = !out.icons.is_empty();
         {
             let mut icons = self.icons.borrow_mut();
             for (id, px) in out.icons {
@@ -197,7 +203,17 @@ impl HomeState {
         if out.defer {
             return;
         }
+        // 输入时间戳变化但界面数字完全没变时（例如只移动鼠标），不要再把所有属性与模型重写一遍。
+        if !fresh_icons
+            && self.last_view.borrow().as_ref() == Some(&out.view)
+            && self.last_report.borrow().as_ref() == Some(&out.report)
+        {
+            return;
+        }
+        *self.last_view.borrow_mut() = Some(out.view.clone());
+        *self.last_report.borrow_mut() = Some(out.report.clone());
         let v = out.view;
+        let report = out.report;
         let d = ui.global::<HomeData>();
         d.set_greeting(v.greeting.into());
         d.set_together(v.together.into());
@@ -237,8 +253,8 @@ impl HomeState {
         d.set_click_hint(v.click_hint.into());
         d.set_mileage_hint(v.mileage_hint.into());
         d.set_week_caption(v.week_caption.into());
-        d.set_show_report(out.report.is_some());
-        if let Some(text) = out.report {
+        d.set_show_report(report.is_some());
+        if let Some(text) = report {
             d.set_report_title("上周周报已生成".into());
             d.set_report_text(text.into());
         }
@@ -301,6 +317,8 @@ pub(super) fn data_changed() {
         state.tx.borrow_mut().take();
         state.busy.set(false);
         state.icons.borrow_mut().clear();
+        state.last_view.borrow_mut().take();
+        state.last_report.borrow_mut().take();
     });
 }
 

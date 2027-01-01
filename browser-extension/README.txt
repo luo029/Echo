@@ -1,4 +1,4 @@
-Echo 网站计时扩展（Edge / Chrome / Chromium）v1.2.0
+Echo 网站计时扩展（Edge / Chrome / Chromium）v1.2.1
 
 安装（每个浏览器做一次）：
 1. 打开浏览器扩展页：Edge 输入 edge://extensions，Chrome 输入 chrome://extensions

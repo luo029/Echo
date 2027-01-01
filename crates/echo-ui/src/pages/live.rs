@@ -64,12 +64,11 @@ pub(super) fn subscribe(ui: &AppWindow, ctx: &AppCtx, page: Page, refresh: fn())
         let ui = ui.clone();
         let inputs = matches!(page, Page::Home | Page::Keyboard | Page::Gamepad);
         // 屏幕使用页显示的都是分钟级的时长，没必要每秒重查、重排整页图表；5 秒一次足够「实时」，也少了很多后台唤醒。
-        let interval = Duration::from_millis(if inputs {
-            250
-        } else if page == Page::Screen {
-            5000
-        } else {
-            1000
+        // 主页是分钟级的概览，每秒一次即可；键盘热力图与手柄按键需要跟手，保持 250 毫秒。
+        let interval = Duration::from_millis(match page {
+            Page::Keyboard | Page::Gamepad => 250,
+            Page::Screen => 5000,
+            _ => 1000,
         });
         let mut schedule = Schedule {
             input: inputs.then(last_input).flatten(),

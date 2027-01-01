@@ -6,8 +6,8 @@ use std::time::SystemTime;
 
 use echo_core::config::Config;
 use echo_core::daytime;
-use echo_core::model::{AppId, SysEventKind, TimeRange};
 use echo_core::ipc::{FocusState, PopupState, WebSiteSummary};
+use echo_core::model::{AppId, SysEventKind, TimeRange};
 use echo_core::reminder::ritual::SessionEvent;
 use echo_core::web_rules::{normalize_host, split_token};
 use echo_core::{Db, stats};
@@ -25,8 +25,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     DEVICE_NOTIFY_WINDOW_HANDLE, GetForegroundWindow, KillTimer, SetCoalescableTimer,
 };
 
-use crate::foreground::Hook;
 use crate::focus::FocusTimer;
+use crate::foreground::Hook;
 use crate::gamepad::GamepadTracker;
 use crate::input::InputTracker;
 use crate::keyhook::KeyHook;
@@ -493,6 +493,10 @@ impl Daemon {
         let minutes = minutes
             .filter(|m| *m > 0)
             .unwrap_or(self.config.web.focus_minutes.max(1));
+        // 上一轮专注还没结束就重新开始：先按未完成会话记下来，不能直接覆盖丢掉。
+        if self.focus.is_focusing() {
+            self.focus.stop(&self.db, now);
+        }
         self.focus
             .start(minutes, self.config.web.break_minutes, now);
         echo_core::log_info!("番茄钟开始：{minutes} 分钟");
@@ -508,7 +512,10 @@ impl Daemon {
         if let Some(ev) = self.focus.tick(&self.db, now) {
             if let Some(minutes) = ev.focus_done {
                 let body = if self.config.web.break_minutes > 0 {
-                    format!("完成了 {minutes} 分钟专注，休息 {} 分钟吧", self.config.web.break_minutes)
+                    format!(
+                        "完成了 {minutes} 分钟专注，休息 {} 分钟吧",
+                        self.config.web.break_minutes
+                    )
                 } else {
                     format!("完成了 {minutes} 分钟专注，辛苦了")
                 };
@@ -557,8 +564,8 @@ impl Daemon {
                 })
         };
         domains.truncate(8);
-        let focus_summary = stats::focus_summary(self.db.conn(), range.start, range.end)
-            .unwrap_or_default();
+        let focus_summary =
+            stats::focus_summary(self.db.conn(), range.start, range.end).unwrap_or_default();
         PopupState {
             now,
             total_secs,

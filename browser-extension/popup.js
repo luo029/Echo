@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 
 let lastState = null;
+let rankSig = "";
 
 function ask(msg) {
   return new Promise((resolve) => {
@@ -90,11 +91,16 @@ function render(state) {
     fmt(state.focus_secs_today);
 
   const list = state.domains || [];
+  const shown = list.slice(0, 6);
+  $("rank-empty").hidden = list.length > 0;
+  // 每秒轮询只更新变化的数字：排行没变就不重建 DOM，悬浮提示和滚动位置都不会闪。
+  const sig = JSON.stringify(shown);
+  if (sig === rankSig) return;
+  rankSig = sig;
   const el = $("rank-list");
   el.textContent = "";
-  $("rank-empty").hidden = list.length > 0;
-  const max = list.reduce((m, d) => Math.max(m, d.secs || 0), 1);
-  list.slice(0, 6).forEach((d, i) => {
+  const max = shown.reduce((m, d) => Math.max(m, d.secs || 0), 1);
+  shown.forEach((d, i) => {
     const li = document.createElement("li");
     li.className = "rank-item";
     const no = document.createElement("span");

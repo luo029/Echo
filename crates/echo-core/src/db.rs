@@ -607,21 +607,21 @@ impl Db {
         if secs <= 0 {
             return Ok(());
         }
-        self.conn.execute(
+        let mut stmt = self.conn.prepare_cached(
             "INSERT INTO web_minute(minute_ts, exe, domain, secs) VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET secs = secs + excluded.secs",
-            params![minute_ts, exe, domain, secs],
         )?;
+        stmt.execute(params![minute_ts, exe, domain, secs])?;
         Ok(())
     }
 
     /// 记一次网站访问（分钟 × 浏览器 × 域名）。
     pub fn add_web_visit(&self, minute_ts: i64, exe: &str, domain: &str) -> Result<()> {
-        self.conn.execute(
+        let mut stmt = self.conn.prepare_cached(
             "INSERT INTO web_minute(minute_ts, exe, domain, secs, visits) VALUES (?1, ?2, ?3, 0, 1)
              ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET visits = visits + 1",
-            params![minute_ts, exe, domain],
         )?;
+        stmt.execute(params![minute_ts, exe, domain])?;
         Ok(())
     }
 
@@ -635,14 +635,14 @@ impl Db {
         secs: i64,
         visits: i64,
     ) -> Result<()> {
-        self.conn.execute(
+        let mut stmt = self.conn.prepare_cached(
             "INSERT INTO web_page_minute(minute_ts, exe, domain, page, secs, visits)
              VALUES (?1, ?2, ?3, ?4, MAX(0, ?5), MAX(0, ?6))
              ON CONFLICT(minute_ts, exe, domain, page) DO UPDATE SET
                secs = secs + excluded.secs,
                visits = visits + excluded.visits",
-            params![minute_ts, exe, domain, page, secs, visits],
         )?;
+        stmt.execute(params![minute_ts, exe, domain, page, secs, visits])?;
         Ok(())
     }
 
@@ -655,17 +655,17 @@ impl Db {
         actual_secs: i64,
         completed: bool,
     ) -> Result<()> {
-        self.conn.execute(
+        let mut stmt = self.conn.prepare_cached(
             "INSERT OR REPLACE INTO focus_session(start_ts, end_ts, planned_secs, actual_secs, completed)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![
-                start_ts,
-                end_ts,
-                planned_secs.max(0),
-                actual_secs.max(0),
-                if completed { 1 } else { 0 }
-            ],
         )?;
+        stmt.execute(params![
+            start_ts,
+            end_ts,
+            planned_secs.max(0),
+            actual_secs.max(0),
+            if completed { 1 } else { 0 }
+        ])?;
         Ok(())
     }
 
