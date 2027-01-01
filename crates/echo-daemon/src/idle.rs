@@ -1,4 +1,10 @@
-//! 空闲检测：`GetLastInputInfo`；仅允许前台视频、全屏游戏和演示延长计时。
+//! 空闲检测：`GetLastInputInfo`；仅允许前台视频、全屏应用和演示延长计时。
+//!
+//! 豁免条件（任一满足即不判离开）：
+//! - 用户把应用加进了「不判离开」名单（config.toml 的 idle_exempt_apps）；
+//! - 前台窗口铺满整块显示器且不是普通最大化窗口（全屏游戏、演示、浏览器 F11 视频等）；
+//! - 系统媒体控制里，前台应用的会话正在播放（视频或音频都算）；
+//! - 前台应用正在输出声音（WASAPI 会话峰值 > 0，见 crate::audio）。
 
 use std::cell::OnceCell;
 use std::sync::OnceLock;
@@ -6,23 +12,16 @@ use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSessionManager as MediaManager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as Playback,
 };
-use windows::Media::MediaPlaybackType;
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromWindow,
 };
 use windows_sys::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
-use windows_sys::Win32::System::Power::{
-    CallNtPowerInformation, ES_DISPLAY_REQUIRED, SystemExecutionState,
-};
 use windows_sys::Win32::System::SystemInformation::GetTickCount;
 use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
-use windows_sys::Win32::UI::Shell::{
-    QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
-};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetShellWindow, GetWindowRect, IsIconic,
+    GetForegroundWindow, GetShellWindow, GetWindowRect, IsIconic, IsZoomed,
 };
 
 /// 最后一次输入的 unix 秒（整个会话范围，包括管理员窗口的输入）。
@@ -50,6 +49,7 @@ pub fn init_media() {
             }
         });
     }
+    crate::audio::start();
 }
 
 pub struct Source {
@@ -65,6 +65,15 @@ impl Source {
             exe: exe.to_ascii_lowercase(),
             id: OnceCell::new(),
         }
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.pid
+    }
+
+    /// 小写的 exe 名（如 `chrome.exe`）。
+    pub fn exe(&self) -> &str {
+        &self.exe
     }
 
     fn matches(&self, source: &str) -> bool {
@@ -120,7 +129,8 @@ fn fullscreen(hwnd: HWND) -> bool {
     rect.left <= m.left && rect.top <= m.top && rect.right >= m.right && rect.bottom >= m.bottom
 }
 
-pub fn idle_exempt(hwnd: HWND, foreground: &Source) -> bool {
+/// `listed`：前台应用在用户的「不判离开」名单里。
+pub fn idle_exempt(hwnd: HWND, foreground: &Source, listed: bool) -> bool {
     if hwnd.is_null()
         || unsafe {
             hwnd != GetForegroundWindow() || hwnd == GetShellWindow() || IsIconic(hwnd) != 0
@@ -128,54 +138,33 @@ pub fn idle_exempt(hwnd: HWND, foreground: &Source) -> bool {
     {
         return false;
     }
-    let mut st = 0;
-    if unsafe { SHQueryUserNotificationState(&mut st) } == 0
-        && matches!(st, QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
-        && fullscreen(hwnd)
-    {
+    if listed {
         return true;
     }
-    let Some(sessions) = MEDIA.get().and_then(|m| m.GetSessions().ok()) else {
-        return false;
-    };
-    for session in sessions {
-        let Ok(info) = session.GetPlaybackInfo() else {
-            continue;
-        };
-        if info.PlaybackStatus() != Ok(Playback::Playing) {
-            continue;
-        }
-        let Ok(source) = session.SourceAppUserModelId() else {
-            continue;
-        };
-        if !foreground.matches(&source.to_string_lossy()) {
-            continue;
-        }
-        let kind = info
-            .PlaybackType()
-            .and_then(|v| v.Value())
-            .unwrap_or(MediaPlaybackType::Unknown);
-        if kind == MediaPlaybackType::Video
-            || (kind == MediaPlaybackType::Unknown && display_required())
-        {
-            return true;
+    // 铺满整块显示器的非最大化窗口：全屏游戏、放映、浏览器 F11 视频、全屏播放器。
+    // 普通最大化窗口（IsZoomed）不算，避免任务栏自动隐藏时整个桌面都被当成全屏。
+    if fullscreen(hwnd) && unsafe { IsZoomed(hwnd) == 0 } {
+        return true;
+    }
+    // 系统媒体控制：前台应用正在播放（视频、音频或类型未知都算）。
+    if let Some(sessions) = MEDIA.get().and_then(|m| m.GetSessions().ok()) {
+        for session in sessions {
+            let Ok(info) = session.GetPlaybackInfo() else {
+                continue;
+            };
+            if info.PlaybackStatus() != Ok(Playback::Playing) {
+                continue;
+            }
+            let Ok(source) = session.SourceAppUserModelId() else {
+                continue;
+            };
+            if foreground.matches(&source.to_string_lossy()) {
+                return true;
+            }
         }
     }
-    false
-}
-
-fn display_required() -> bool {
-    let mut es: u32 = 0;
-    let status = unsafe {
-        CallNtPowerInformation(
-            SystemExecutionState,
-            std::ptr::null(),
-            0,
-            (&mut es as *mut u32).cast(),
-            size_of::<u32>() as u32,
-        )
-    };
-    status == 0 && es & ES_DISPLAY_REQUIRED != 0
+    // 系统媒体控制没登记（例如窗口化播放器、Firefox）：直接看前台进程有没有在出声。
+    crate::audio::foreground_audible(foreground)
 }
 
 #[cfg(test)]

@@ -289,6 +289,12 @@ impl KeyboardState {
         d.set_distance_unit(m.distance_unit.into());
         d.set_distance_line(m.distance_line.clone().into());
 
+        d.set_typing_avg(v.typing_avg);
+        d.set_typing_peak(v.typing_peak);
+        d.set_typing_minutes(v.typing_minutes);
+        d.set_typing_detail(v.typing_detail.into());
+        d.set_typing_peak_line(v.typing_peak_line.into());
+
         sync_model(
             &self.keys,
             v.keys

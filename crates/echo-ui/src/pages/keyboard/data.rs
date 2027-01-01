@@ -55,6 +55,8 @@ fn empty_summary(range: TimeRange) -> KeyboardSummary {
         shortcuts: Vec::new(),
         hourly: [0; 24],
         mouse: MouseSummary::default(),
+        minute_keys: Vec::new(),
+        typing: Default::default(),
     }
 }
 
@@ -108,6 +110,24 @@ pub fn merge_delta(
     if added {
         s.shortcuts
             .sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    }
+
+    // 逐分钟按键数（打字速度）：把未落盘的当前分钟按键合进已有分钟里再重算。
+    let mut live: HashMap<i64, i64> = HashMap::new();
+    for m in &d.input {
+        if range.contains(m.minute_ts) && m.counts.keys > 0 {
+            *live.entry(m.minute_ts).or_default() += m.counts.keys;
+        }
+    }
+    if !live.is_empty() {
+        let mut map: HashMap<i64, i64> = s.minute_keys.iter().copied().collect();
+        for (ts, keys) in live {
+            *map.entry(ts).or_default() += keys;
+        }
+        let mut list: Vec<(i64, i64)> = map.into_iter().filter(|(_, k)| *k > 0).collect();
+        list.sort_unstable_by_key(|(ts, _)| *ts);
+        s.typing = stats::typing_speed(&list);
+        s.minute_keys = list;
     }
 }
 
@@ -171,6 +191,21 @@ impl Worker {
 
         summary.imported.icons = icons;
         let mut view = view::build(job.period, job.layout, today, first, last, &summary);
+        if let Some(ts) = summary.typing.peak_ts {
+            let local = ts + i64::from(tz.offset_at(ts));
+            let hh = local.rem_euclid(86_400) / 3600;
+            let mm = local.rem_euclid(3600) / 60;
+            let day = daytime::logical_day(ts, start, &tz);
+            view.typing_peak_line = if day == today {
+                format!("出现在今天 {hh:02}:{mm:02}")
+            } else {
+                format!(
+                    "出现在 {}月{}日 {hh:02}:{mm:02}",
+                    u8::from(day.month()),
+                    day.day()
+                )
+            };
+        }
         let past = last < today;
         if past {
             view.range_label = if first == last {
@@ -183,6 +218,7 @@ impl Worker {
                 &mut view.mouse.clicks_line,
                 &mut view.mouse.scroll_line,
                 &mut view.mouse.distance_line,
+                &mut view.typing_peak_line,
             ] {
                 *text = text
                     .replace("今天", "这天")

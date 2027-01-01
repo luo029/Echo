@@ -1,0 +1,7 @@
+{
+  "name": "com.echo.websites",
+  "description": "Echo 网站使用计时桥接",
+  "path": "__DAEMON_PATH__",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://__EXTENSION_ID__/"]
+}

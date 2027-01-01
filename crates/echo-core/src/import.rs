@@ -133,6 +133,8 @@ struct Tables {
     gamepad_minute: Vec<GamepadMinuteRow>,
     #[serde(default)]
     gamepad_button_hour: Vec<GamepadButtonHourRow>,
+    #[serde(default)]
+    web_minute: Vec<WebMinuteRow>,
     sys_event: Vec<SysEventRow>,
     achievement: Vec<AchievementRow>,
     ritual_log: Vec<RitualRow>,
@@ -243,6 +245,16 @@ struct GamepadButtonHourRow {
     hour: i64,
     button: i64,
     count: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WebMinuteRow {
+    #[serde(rename = "minute_ts")]
+    minute: i64,
+    exe: String,
+    domain: String,
+    secs: i64,
 }
 
 #[derive(Deserialize)]
@@ -535,6 +547,9 @@ impl PreparedImport {
         s.sys_events = s.track(tx, "sys_event", t.sys_event.len(), || {
             merge_sys_events(tx, &t.sys_event)
         })?;
+        if !t.web_minute.is_empty() {
+            merge_web_minutes(tx, &t.web_minute)?;
+        }
         s.achievements = s.track(tx, "achievement", t.achievement.len(), || {
             merge_achievements(tx, &t.achievement)
         })?;
@@ -833,6 +848,17 @@ fn merge_gamepad_button_hours(
     )?;
     for row in rows {
         stmt.execute(params![row.hour, row.button, row.count])?;
+    }
+    Ok(())
+}
+
+fn merge_web_minutes(tx: &Transaction, rows: &[WebMinuteRow]) -> Result<(), ImportError> {
+    let mut stmt = tx.prepare_cached(
+        "INSERT INTO web_minute(minute_ts, exe, domain, secs) VALUES (?1, ?2, ?3, MAX(0, ?4))
+         ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET secs = MAX(secs, excluded.secs) WHERE secs<excluded.secs",
+    )?;
+    for row in rows {
+        stmt.execute(params![row.minute, row.exe.trim(), row.domain.trim(), row.secs])?;
     }
     Ok(())
 }

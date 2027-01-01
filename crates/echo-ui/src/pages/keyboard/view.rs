@@ -64,6 +64,15 @@ pub struct KeyboardView {
     /// 「最忙 21:00–22:00」；没有按键时为空
     pub peak_hour: String,
     pub mouse: MouseView,
+    /// 打字速度：活跃打字分钟的按键/分钟（四舍五入后的整数）
+    pub typing_avg: f32,
+    pub typing_peak: f32,
+    /// 活跃打字分钟数
+    pub typing_minutes: f32,
+    /// 「活跃打字 42 分钟」
+    pub typing_detail: String,
+    /// 「出现在今天 21:47」；没有峰值时为空
+    pub typing_peak_line: String,
 }
 
 /// 鼠标距离：< 1 km 用米（整数），否则公里（一位小数）。
@@ -204,6 +213,15 @@ pub fn build(
     };
 
     let total_keys = s.total_keys;
+    let typing = s.typing;
+    let typing_detail = if typing.active_minutes > 0 {
+        format!(
+            "活跃打字 {} 分钟",
+            convert::format_count(typing.active_minutes)
+        )
+    } else {
+        String::new()
+    };
     KeyboardView {
         has_data: s.imported.days > 0
             || s.shortcuts.iter().any(|(_, n)| *n > 0)
@@ -226,5 +244,10 @@ pub fn build(
         hours,
         peak_hour,
         mouse,
+        typing_avg: typing.avg_per_min.round() as f32,
+        typing_peak: typing.peak_per_min as f32,
+        typing_minutes: typing.active_minutes as f32,
+        typing_detail,
+        typing_peak_line: String::new(),
     }
 }

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Echo 网站计时",
+  "version": "1.0.0",
+  "description": "把当前标签页的域名报给 Echo，按网站统计浏览器使用时长。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArIUMpBpKtrZIazk4WWr7Q6+e9OMyHT/YKbkyg7CSwzW3CssyA41Q/N/boIlI08dZHykvDBu/jrA9EH8A+MnjKLBVefqFA8J9FVkzCGEcTrxDka7abBrjV4pUOJHtVKh887LJocBi66/SoGq2fVhbU4/dLZ0YZCSpRRi2dN1ujQ47oYrEIF2vqYa2P9eQChmb4vDyhSG9XA63jBUYKSp9ZKcGX2SM2UK0FqMTwXK3k8MiluraeMbIR2V7f69cPmjlBLptVGblZ/Mj2VpwN/CV45HxsDsvNcxiX3OCY4w8jyA5L0eaH8NQwrV/rOfLYn96wGjct8rwpTP7+NArt899pQIDAQAB",
+  "permissions": ["tabs", "nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

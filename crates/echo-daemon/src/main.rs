@@ -21,6 +21,7 @@ mod messages {
 
 mod app;
 mod appinfo;
+mod audio;
 mod client;
 mod counts;
 mod dnd;
@@ -32,6 +33,7 @@ mod input;
 mod keyhook;
 mod keys;
 mod maintenance;
+mod native_host;
 mod pipe;
 mod png;
 mod recorder;
@@ -42,6 +44,7 @@ mod sync;
 mod toast;
 mod tray;
 mod tz;
+mod web;
 mod win;
 
 use std::cell::RefCell;
@@ -86,10 +89,14 @@ fn with_daemon<R>(f: impl FnOnce(&mut Daemon) -> R) -> Option<R> {
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // 浏览器通过 Native Messaging 启动时第一个参数是 chrome-extension://<id>/
+    if args.first().is_some_and(|a| a.starts_with("chrome-extension://")) {
+        std::process::exit(native_host::run());
+    }
     if let Ok(dir) = paths::logs_dir() {
         echo_core::log::init(&dir, "daemon");
     }
-    let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a.eq_ignore_ascii_case("--quit")) {
         std::process::exit(client::quit_running());
     }

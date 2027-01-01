@@ -62,6 +62,7 @@ impl Daemon {
     }
 
     fn apply_foreground(&mut self, hwnd: HWND) {
+        self.web.stop(&self.db, now_unix());
         self.media_source = None;
         if !self.rec.is_recording() {
             self.stop_uwp_retry();
@@ -118,6 +119,7 @@ impl Daemon {
     fn exclude_foreground(&mut self, now: i64) {
         self.rec.set_foreground(None, now);
         self.media_source = None;
+        self.web.reset();
         self.input.reset();
         self.gamepad.reset();
     }
@@ -334,6 +336,7 @@ impl Daemon {
         self.rec.reset_data(now);
         self.input.reset();
         self.gamepad.reset();
+        self.web.reset();
         // 提醒状态也随数据一起清零（暂停期间可能又写回了旧状态，所以不从库里读）
         self.scheduler = crate::scheduler::Scheduler::default();
         let _ = self.scheduler.state.save(self.db.conn());
@@ -454,6 +457,10 @@ impl Daemon {
             }
             Request::DataReset => {
                 self.data_reset();
+                (Response::Ok, false)
+            }
+            Request::WebDomain { domain } => {
+                self.on_web_domain(&domain);
                 (Response::Ok, false)
             }
             Request::SyncNow => {

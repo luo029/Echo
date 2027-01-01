@@ -127,6 +127,50 @@ export component ScreenAppDetail {
             }
         }
 
+        if !ScreenData.detail.loading && ScreenData.detail.domains.length > 0: Card {
+            horizontal-stretch: 1;
+            title: "访问的网站";
+            spacing: Theme.space-12;
+
+            VerticalLayout {
+                spacing: Theme.space-8;
+                for d in ScreenData.detail.domains: VerticalLayout {
+                    spacing: Theme.space-4;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-8;
+                        Label {
+                            text: d.domain;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        Label {
+                            text: d.duration;
+                            style: Theme.body-strong;
+                        }
+                        Label {
+                            text: d.share;
+                            style: Theme.caption;
+                            color: Theme.text-2;
+                            min-width: 44px;
+                            horizontal-alignment: right;
+                        }
+                    }
+                    Rectangle {
+                        height: 4px;
+                        border-radius: 2px;
+                        background: Theme.surface-2;
+                        Rectangle {
+                            width: parent.width * d.value;
+                            height: parent.height;
+                            border-radius: 2px;
+                            background: root.app-color;
+                        }
+                    }
+                }
+            }
+        }
+
         if !ScreenData.detail.loading && !ScreenData.detail.has-data: Label {
             text: "这段时间没有用过它。可以换个日期看看。";
             style: Theme.body;

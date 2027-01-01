@@ -64,6 +64,10 @@ export global SettingsData {
     in property <[ListedApp]> listed;
     callback add-listed(exe: string);
     callback remove-listed(exe: string);
+    /// 不判离开的应用：前台是它们时不因无输入判定为离开
+    in property <[ListedApp]> idle-apps;
+    callback add-idle-app(exe: string);
+    callback remove-idle-app(exe: string);
     /// 排除的文件夹：其中的程序及其子目录都不统计
     in property <[string]> excluded-paths;
     callback add-excluded-path();
@@ -409,6 +413,45 @@ export component SettingsPage {
                                 placeholder: SettingsData.idle-text;
                                 current-index <=> SettingsData.idle-index;
                                 selected(i) => { SettingsData.set-idle(i); }
+                            }
+                        }
+                        Divider { }
+                        SettingRow {
+                            title: "不判离开的应用";
+                            description: "前台是这些应用时，久不操作也不算离开。全屏窗口和正在播放/出声的应用已经自动豁免，这里用来补充个别窗口化播放器。";
+                            AppPicker {
+                                picked(exe) => { SettingsData.add-idle-app(exe); }
+                            }
+                        }
+                        if SettingsData.idle-apps.length > 0: VerticalLayout {
+                            padding-bottom: Theme.space-4;
+                            for app in SettingsData.idle-apps: Rectangle {
+                                height: 40px;
+                                border-radius: Theme.radius-sm;
+                                background: idle-ta.has-hover ? Theme.surface-2 : Theme.transparent;
+                                idle-ta := TouchArea { }
+                                HorizontalLayout {
+                                    padding-left: Theme.space-12;
+                                    spacing: Theme.space-12;
+                                    cross-axis-alignment: center;
+                                    Label {
+                                        horizontal-stretch: 1;
+                                        overflow: elide;
+                                        text: app.label;
+                                    }
+                                    Label {
+                                        overflow: elide;
+                                        max-width: 200px;
+                                        text: app.exe;
+                                        style: Theme.caption;
+                                        color: Theme.text-2;
+                                    }
+                                    Button {
+                                        kind: ButtonKind.text;
+                                        text: "移除";
+                                        clicked => { SettingsData.remove-idle-app(app.exe); }
+                                    }
+                                }
                             }
                         }
                         Divider { }

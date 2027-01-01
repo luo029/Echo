@@ -63,6 +63,65 @@ pub struct KeyboardSummary {
     /// 0–23 时的按键数
     pub hourly: [i64; 24],
     pub mouse: MouseSummary,
+    /// 区间内每分钟的按键数 `(minute_ts, keys)`，已跨应用合并、按时间升序
+    pub minute_keys: Vec<(i64, i64)>,
+    /// 由 [`minute_keys`](Self::minute_keys) 算出的打字速度
+    pub typing: TypingSpeed,
+}
+
+/// 每分钟至少按这么多键，这一分钟才算在「打字」。
+pub const TYPING_MIN_KEYS: i64 = 10;
+
+/// 打字速度（按键/分钟）：只统计活跃的打字分钟。
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TypingSpeed {
+    /// 活跃打字分钟的平均按键数/分钟
+    pub avg_per_min: f64,
+    /// 单分钟最多按键数
+    pub peak_per_min: i64,
+    /// 峰值所在的分钟（unix 秒，分钟起点）
+    pub peak_ts: Option<i64>,
+    /// 活跃打字分钟数（每分钟按键数 ≥ [`TYPING_MIN_KEYS`]）
+    pub active_minutes: i64,
+}
+
+/// 由 `(minute_ts, keys)` 列表（同一分钟已合并）计算打字速度。
+pub fn typing_speed(minutes: &[(i64, i64)]) -> TypingSpeed {
+    let mut active = 0i64;
+    let mut sum = 0i64;
+    let mut peak = 0i64;
+    let mut peak_ts = None;
+    for &(ts, keys) in minutes {
+        if keys >= TYPING_MIN_KEYS {
+            active += 1;
+            sum += keys;
+        }
+        if keys > peak {
+            peak = keys;
+            peak_ts = Some(ts);
+        }
+    }
+    TypingSpeed {
+        avg_per_min: if active > 0 {
+            sum as f64 / active as f64
+        } else {
+            0.0
+        },
+        peak_per_min: peak,
+        peak_ts,
+        active_minutes: active,
+    }
+}
+
+/// 区间内每分钟按键数（跨应用合并，按时间升序）。
+fn minute_keys(conn: &Connection, range: TimeRange) -> Result<Vec<(i64, i64)>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT minute_ts, SUM(keys) AS n FROM input_minute
+         WHERE minute_ts >= ?1 AND minute_ts < ?2
+         GROUP BY minute_ts HAVING n > 0 ORDER BY minute_ts",
+    )?;
+    let rows = stmt.query_map([range.start, range.end], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    rows.collect::<rusqlite::Result<_>>().map_err(Into::into)
 }
 
 /// 把 `(vk, count)` 列表转成热力图数据。
@@ -122,6 +181,8 @@ pub fn keyboard_summary(
     for (hour, n) in hourly.iter_mut().zip(imported.hours) {
         *hour += n;
     }
+    let minute_keys = minute_keys(conn, range)?;
+    let typing = typing_speed(&minute_keys);
     Ok(KeyboardSummary {
         range,
         total_keys: totals.keys,
@@ -130,6 +191,8 @@ pub fn keyboard_summary(
         hourly,
         imported,
         mouse: MouseSummary::from_counts(&totals),
+        minute_keys,
+        typing,
     })
 }
 

@@ -56,6 +56,13 @@ export global KeyboardData {
     in-out property <string> distance-unit: "m";
     in-out property <string> distance-line;
 
+    // 打字速度（活跃打字分钟的按键/分钟）
+    in-out property <float> typing-avg;
+    in-out property <float> typing-peak;
+    in-out property <float> typing-minutes;
+    in-out property <string> typing-detail;
+    in-out property <string> typing-peak-line;
+
     in-out property <[string]> allowlist;
     in-out property <bool> capture-all-shortcuts;
     in property <bool> shortcut-save-failed;
@@ -484,6 +491,44 @@ export component KeyboardPage {
         }
         if root.show-data && Layout.compact: ShortcutsCard { grow: root.grow; }
         if root.show-data && Layout.compact: HoursCard { grow: root.grow; }
+
+        if root.show-data: Card {
+            title: "打字速度";
+            flat: true;
+            spacing: Theme.space-16;
+
+            HorizontalLayout {
+                spacing: Theme.space-20;
+
+                MouseStat {
+                    icon: Icons.keyboard;
+                    label: "平均速度";
+                    value: KeyboardData.typing-avg;
+                    unit: "键/分钟";
+                    detail: KeyboardData.typing-detail;
+                    line: "只统计每分钟至少 10 键的打字分钟";
+                    grow: root.grow;
+                }
+                VDivider { }
+                MouseStat {
+                    icon: Icons.timer;
+                    label: "峰值速度";
+                    value: KeyboardData.typing-peak;
+                    unit: "键/分钟";
+                    detail: KeyboardData.typing-peak-line;
+                    grow: root.grow;
+                }
+                VDivider { }
+                MouseStat {
+                    icon: Icons.hourglass;
+                    label: "打字时长";
+                    value: KeyboardData.typing-minutes;
+                    unit: "分钟";
+                    line: "活跃打字分钟合计";
+                    grow: root.grow;
+                }
+            }
+        }
 
         ShortcutSettings { }
 

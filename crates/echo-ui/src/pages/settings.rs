@@ -69,7 +69,10 @@ pub fn setup(ui: &AppWindow, ctx: &Rc<AppCtx>) {
         let Some(ui) = weak.upgrade() else { return };
         match section {
             0 => super::achievement::festival::refresh(&ui, &c),
-            1 => refresh_listed(&ui, &c),
+            1 => {
+                refresh_listed(&ui, &c);
+                refresh_idle_apps(&ui, &c);
+            }
             2 => {
                 if c.reload_config_from_disk() {
                     theme::apply(&ui, &c.config().appearance);
@@ -277,6 +280,25 @@ fn setup_record(ui: &AppWindow, ctx: &Rc<AppCtx>) {
         });
     });
 
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_add_idle_app(move |exe| {
+        let Some(ui) = weak.upgrade() else { return };
+        let exe = exe.trim().to_string();
+        if exe.is_empty() || c.config().record.is_idle_exempt(&exe) {
+            return;
+        }
+        save_record(&ui, &c, |r| r.idle_exempt_apps.push(exe));
+    });
+
+    let (weak, c) = (ui.as_weak(), ctx.clone());
+    data.on_remove_idle_app(move |exe| {
+        let Some(ui) = weak.upgrade() else { return };
+        save_record(&ui, &c, |r| {
+            r.idle_exempt_apps
+                .retain(|e| !e.trim().eq_ignore_ascii_case(exe.trim()));
+        });
+    });
+
     // 排除路径：选择文件夹加入列表，列表里的每一项都能单独移除
     let (weak, c) = (ui.as_weak(), ctx.clone());
     data.on_add_excluded_path(move || {
@@ -320,6 +342,7 @@ fn save_record(ui: &AppWindow, ctx: &AppCtx, edit: impl FnOnce(&mut echo_core::c
         sync_excluded_db(ctx);
         refresh_listed(ui, ctx);
     }
+    refresh_idle_apps(ui, ctx);
 }
 
 /// 整点和常用的非整点 UTC 偏移。也保留配置文件中手动指定的分钟数。
@@ -399,6 +422,36 @@ fn refresh_listed(ui: &AppWindow, ctx: &AppCtx) {
         .collect();
     ui.global::<SettingsData>()
         .set_listed(ModelRc::new(VecModel::from(items)));
+}
+
+/// 把「不判离开」名单（exe 名）配上数据库里的显示名，推给界面。
+fn refresh_idle_apps(ui: &AppWindow, ctx: &AppCtx) {
+    let names = &ctx.config().record.idle_exempt_apps;
+    let items: Vec<ListedApp> = if names.is_empty() {
+        Vec::new()
+    } else {
+        let apps = ctx
+            .with_db(|db| db.apps().unwrap_or_default())
+            .unwrap_or_default();
+        names
+            .iter()
+            .map(|exe| {
+                let label = apps
+                    .iter()
+                    .find(|a| a.exe_name.eq_ignore_ascii_case(exe.trim()))
+                    .map_or_else(
+                        || exe.trim_end_matches(".exe").to_string(),
+                        |a| a.label().to_string(),
+                    );
+                ListedApp {
+                    exe: exe.as_str().into(),
+                    label: label.into(),
+                }
+            })
+            .collect()
+    };
+    ui.global::<SettingsData>()
+        .set_idle_apps(ModelRc::new(VecModel::from(items)));
 }
 
 /// 用读写连接让 `app.excluded` 与配置一致。数据库还不存在时什么也不做（不能替 daemon 建库）。

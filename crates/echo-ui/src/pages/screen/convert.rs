@@ -10,7 +10,7 @@ use super::detail::DetailView;
 use super::treemap::{Rect, TreemapBlock};
 use super::view::{self, ScreenView};
 use crate::{
-    ScreenAppRow, ScreenBar, ScreenBarSeg, ScreenData, ScreenDetail, ScreenHeatCell,
+    ScreenAppRow, ScreenBar, ScreenBarSeg, ScreenData, ScreenDetail, ScreenDomain, ScreenHeatCell,
     ScreenLegendItem, ScreenSimpleBar, ScreenStat, ScreenTick, ScreenTreemapBlock,
 };
 
@@ -220,5 +220,16 @@ pub fn detail(v: &DetailView, icon: Option<Image>) -> ScreenDetail {
         daily_title: v.daily_title.as_str().into(),
         daily: model(simple_rows(&v.daily)),
         hourly: model(simple_rows(&v.hourly)),
+        domains: model(
+            v.domains
+                .iter()
+                .map(|d| ScreenDomain {
+                    domain: d.domain.as_str().into(),
+                    duration: d.duration.as_str().into(),
+                    share: d.share.as_str().into(),
+                    value: d.value,
+                })
+                .collect(),
+        ),
     }
 }

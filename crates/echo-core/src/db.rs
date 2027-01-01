@@ -188,6 +188,17 @@ CREATE TABLE gamepad_button_hour (
   PRIMARY KEY (hour_ts, button)
 ) WITHOUT ROWID;
 "#,
+    // v6：浏览器网站计时（分钟 × 浏览器 × 域名，单位秒；来自本机浏览器扩展上报）
+    r#"
+CREATE TABLE web_minute (
+  minute_ts INTEGER NOT NULL,
+  exe       TEXT NOT NULL COLLATE NOCASE,
+  domain    TEXT NOT NULL,
+  secs      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (minute_ts, exe, domain)
+) WITHOUT ROWID;
+CREATE INDEX idx_web_minute_ts ON web_minute(minute_ts);
+"#,
 ];
 
 #[derive(Debug)]
@@ -564,6 +575,19 @@ impl Db {
             }
         }
         tx.commit()?;
+        Ok(())
+    }
+
+    /// 浏览器网站计时：给某分钟某浏览器某域名累加秒数（daemon 收到扩展心跳时调用）。
+    pub fn add_web_secs(&self, minute_ts: i64, exe: &str, domain: &str, secs: i64) -> Result<()> {
+        if secs <= 0 {
+            return Ok(());
+        }
+        self.conn.execute(
+            "INSERT INTO web_minute(minute_ts, exe, domain, secs) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(minute_ts, exe, domain) DO UPDATE SET secs = secs + excluded.secs",
+            params![minute_ts, exe, domain, secs],
+        )?;
         Ok(())
     }
 

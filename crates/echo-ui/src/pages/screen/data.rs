@@ -58,6 +58,7 @@ pub struct Worker {
     rules: DisplayRules,
     stored: Option<Stored<Baseline>>,
     names: HashMap<AppId, String>,
+    exe_names: HashMap<AppId, String>,
     first_seen: HashMap<AppId, i64>,
     earliest: Option<i64>,
     icons_sent: HashSet<AppId>,
@@ -213,6 +214,23 @@ impl Worker {
             names: &self.names,
         });
 
+        let domains = job
+            .detail
+            .map(|app_id| {
+                let exe = self.exe_names.get(&app_id).cloned().unwrap_or_default();
+                if exe.is_empty() {
+                    return Vec::new();
+                }
+                self.db()
+                    .and_then(|db| {
+                        stats::web_domains(db.conn(), &exe, range, 12)
+                            .map_err(|e| echo_core::log_warn!("屏幕使用：网站统计查询失败：{e}"))
+                            .ok()
+                    })
+                    .unwrap_or_default()
+            })
+            .unwrap_or_default();
+
         let detail = job.detail.map(|app_id| {
             let days = detail_days.as_deref().unwrap_or_default();
             let daily = detail::per_day(detail_spans.as_deref().unwrap_or(&spans), app_id, days);
@@ -227,6 +245,7 @@ impl Worker {
                 daily: &daily,
                 first_seen: self.first_seen.get(&app_id).copied(),
                 names: &self.names,
+                domains: &domains,
             })
         });
 
@@ -283,6 +302,10 @@ impl Worker {
                 self.names = apps
                     .iter()
                     .map(|a| (a.id, self.rules.label(a).to_string()))
+                    .collect();
+                self.exe_names = apps
+                    .iter()
+                    .map(|a| (a.id, a.exe_name.to_ascii_lowercase()))
                     .collect();
                 self.first_seen.clear();
                 for app in apps.iter().filter(|a| !a.excluded) {

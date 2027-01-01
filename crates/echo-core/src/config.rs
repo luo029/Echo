@@ -547,6 +547,8 @@ pub struct Record {
     pub allowed_apps: Vec<String>,
     /// 不记录的文件夹：其中的程序及其子目录都不统计（只影响之后的记录，历史保留）
     pub excluded_paths: Vec<String>,
+    /// 不判离开的应用（exe 名，大小写不敏感）：前台是这些应用时不因无输入判定为离开
+    pub idle_exempt_apps: Vec<String>,
 }
 
 impl Default for Record {
@@ -562,6 +564,7 @@ impl Default for Record {
             allowlist_enabled: false,
             allowed_apps: Vec::new(),
             excluded_paths: Vec::new(),
+            idle_exempt_apps: Vec::new(),
         }
     }
 }
@@ -615,6 +618,17 @@ impl Record {
         self.app_list()
             .iter()
             .any(|e| e.trim().eq_ignore_ascii_case(exe_name.trim()))
+    }
+
+    /// 该应用是否在「不判离开」名单里。名单里可以写 `potplayer.exe` 或省略扩展名的 `potplayer`。
+    pub fn is_idle_exempt(&self, exe_name: &str) -> bool {
+        let exe = exe_name.trim();
+        self.idle_exempt_apps.iter().any(|e| {
+            let e = e.trim();
+            !e.is_empty()
+                && (e.eq_ignore_ascii_case(exe)
+                    || (!e.contains('.') && format!("{e}.exe").eq_ignore_ascii_case(exe)))
+        })
     }
 
     /// 文件夹规则只过滤之后的采集，不修改历史记录或应用名单。

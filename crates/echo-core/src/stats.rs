@@ -9,6 +9,7 @@ pub mod gamepad;
 pub mod keyboard;
 pub mod period;
 pub mod together;
+pub mod web;
 
 #[cfg(test)]
 mod ext_tests;
@@ -19,8 +20,8 @@ pub use gamepad::{
     gamepad_buttons_by_local_hour, gamepad_by_app, gamepad_summary, gamepad_totals, to_button_heat,
 };
 pub use keyboard::{
-    KeyHeat, KeyboardSummary, MouseSummary, key_heatmap, keyboard_summary, mouse_summary,
-    top_shortcuts, vk_name,
+    KeyHeat, KeyboardSummary, MouseSummary, TYPING_MIN_KEYS, TypingSpeed, key_heatmap,
+    keyboard_summary, mouse_summary, top_shortcuts, typing_speed, vk_name,
 };
 pub use period::{
     AppShare, HeatDay, PeriodCompare, PeriodSummary, StackedDay, StackedDays, app_daily_series,
@@ -28,6 +29,7 @@ pub use period::{
     month_heatmap, period_summary, stacked_days,
 };
 pub use together::{days_together, set_installed_at, together_since};
+pub use web::{WebDomain, web_domains};
 
 use std::collections::HashMap;
 

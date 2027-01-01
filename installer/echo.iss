@@ -100,6 +100,11 @@ Source: "{#BuildDir}\{#DaemonExe}";        DestDir: "{app}"; Flags: ignoreversio
 Source: "{#BuildDir}\{#AppExe}";           DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE";                       DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+; 浏览器网站计时扩展（用户手动「加载解压缩的扩展」一次）
+Source: "..\browser-extension\manifest.json"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
+Source: "..\browser-extension\background.js"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
+Source: "..\browser-extension\com.echo.websites.json.in"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
+Source: "..\browser-extension\README.txt"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
 
 [Icons]
 ; 开始菜单快捷方式带 AUMID，Toast 通知依赖它
@@ -120,6 +125,13 @@ Root: HKCU; Subkey: "Software\Classes\echo"; ValueType: string; ValueName: ""; V
 Root: HKCU; Subkey: "Software\Classes\echo"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\echo\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"
 Root: HKCU; Subkey: "Software\Classes\echo\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
+; 浏览器扩展 Native Messaging 宿主：Edge / Chrome / Chromium 共用 {app}\browser-extension\com.echo.websites.json
+Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\com.echo.websites"; ValueType: string; ValueName: ""; ValueData: "{app}\browser-extension\com.echo.websites.json"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\com.echo.websites"; ValueType: string; ValueName: ""; ValueData: "{app}\browser-extension\com.echo.websites.json"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Chromium\NativeMessagingHosts\com.echo.websites"; ValueType: string; ValueName: ""; ValueData: "{app}\browser-extension\com.echo.websites.json"; Flags: uninsdeletekey
+
+[UninstallDelete]
+Type: files; Name: "{app}\browser-extension\com.echo.websites.json"
 
 [Run]
 ; 安装完成后启动 daemon（静默安装 / 升级也启动）
@@ -159,6 +171,24 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   QuitDaemon(ExpandConstant('{app}\{#DaemonExe}'));
   Result := '';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Content, DaemonPath, OutPath: String;
+  Lines: TArrayOfString;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    { 生成 Native Messaging 宿主清单：填入安装目录里的 EchoDaemon.exe 和扩展 ID }
+    DaemonPath := ExpandConstant('{app}\{#DaemonExe}');
+    StringChangeEx(DaemonPath, '\', '\\', True);
+    Content := '{"name": "com.echo.websites", "description": "Echo website tracker", "path": "' + DaemonPath + '", "type": "stdio", "allowed_origins": ["chrome-extension://gdolillgobggfmbnndbppjocpojbcoin/"]}' + #13#10;
+    SetArrayLength(Lines, 1);
+    Lines[0] := Content;
+    OutPath := ExpandConstant('{app}\browser-extension\com.echo.websites.json');
+    SaveStringsToUTF8FileWithoutBOM(OutPath, Lines, False);
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

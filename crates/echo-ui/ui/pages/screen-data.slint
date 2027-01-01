@@ -13,6 +13,15 @@ export { ScreenBarSeg } from "../components/screen-charts.slint";
 /// 汇总里的一个小数字（日均 / 最长连续专注 / 最常用）。
 export struct ScreenStat { label: string, value: string, sub: string }
 
+/// 浏览器详情里的一个网站。
+export struct ScreenDomain {
+    domain: string,
+    duration: string,
+    share: string,
+    /// 相对第一名（0–1）
+    value: float,
+}
+
 /// 单个应用详情。
 export struct ScreenDetail {
     app: ScreenAppRow,
@@ -27,6 +36,7 @@ export struct ScreenDetail {
     daily-title: string,
     daily: [ScreenSimpleBar],
     hourly: [ScreenSimpleBar],
+    domains: [ScreenDomain],
 }
 
 export struct DisplayChoice {

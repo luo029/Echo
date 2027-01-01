@@ -12,6 +12,15 @@ use super::charts::{SimpleBar, short_duration};
 use super::period::{Mode, month_day, weekday_name};
 use super::view::{app_name, clock, hours_from_start, percent};
 
+/// 浏览器详情里的一个网站：域名、时长、占该浏览器网站时长的比例、相对第一名的长度（0–1）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DomainView {
+    pub domain: String,
+    pub duration: String,
+    pub share: String,
+    pub value: f32,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DetailView {
     pub app_id: AppId,
@@ -25,6 +34,8 @@ pub struct DetailView {
     pub daily_title: String,
     pub daily: Vec<SimpleBar>,
     pub hourly: Vec<SimpleBar>,
+    /// 浏览器按域名统计的网站时长排行（空表示不是浏览器或没有数据）
+    pub domains: Vec<DomainView>,
     pub has_data: bool,
 }
 
@@ -43,6 +54,8 @@ pub struct DetailInputs<'a> {
     pub daily: &'a [(Date, i64)],
     pub first_seen: Option<i64>,
     pub names: &'a HashMap<AppId, String>,
+    /// 区间内该应用的网站时长（仅浏览器有）
+    pub domains: &'a [echo_core::stats::WebDomain],
 }
 
 pub fn build(i: &DetailInputs) -> DetailView {
@@ -140,6 +153,19 @@ pub fn build(i: &DetailInputs) -> DetailView {
         })
         .collect();
 
+    let domain_total: i64 = i.domains.iter().map(|d| d.secs).sum();
+    let domain_max = i.domains.iter().map(|d| d.secs).max().unwrap_or(0).max(1);
+    let domains = i
+        .domains
+        .iter()
+        .map(|d| DomainView {
+            domain: d.domain.clone(),
+            duration: format_duration(d.secs),
+            share: percent(d.secs as f64 / domain_total.max(1) as f64),
+            value: d.secs as f32 / domain_max as f32,
+        })
+        .collect();
+
     DetailView {
         app_id: i.app_id,
         name: app_name(i.names, i.app_id),
@@ -156,6 +182,7 @@ pub fn build(i: &DetailInputs) -> DetailView {
         },
         daily,
         hourly,
+        domains,
         has_data: total > 0,
     }
 }

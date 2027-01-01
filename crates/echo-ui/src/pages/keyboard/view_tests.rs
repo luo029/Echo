@@ -32,6 +32,8 @@ fn summary(keys: &[(u16, i64)]) -> KeyboardSummary {
             scroll: 400,
             mouse_mm: 1_530_000,
         },
+        minute_keys: Vec::new(),
+        typing: Default::default(),
     }
 }
 

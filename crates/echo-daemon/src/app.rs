@@ -34,6 +34,7 @@ use crate::sync::SyncWorker;
 use crate::toast::Toaster;
 use crate::tray::{Tray, format_duration};
 use crate::tz::Win32Tz;
+use crate::web::WebTracker;
 use crate::win::now_unix;
 use crate::{appinfo, idle, input};
 
@@ -93,12 +94,32 @@ pub struct Daemon {
     pub paused_until: Option<i64>,
     pub last_fg: HWND,
     pub media_source: Option<idle::Source>,
+    /// 浏览器扩展上报的网站计时
+    pub web: WebTracker,
     pub uwp_retries: u32,
     pub quitting: bool,
     /// 下一次启动后台检查更新的时间（Unix 秒）
     next_update_check: i64,
     /// 多端同步后台线程
     pub sync_worker: SyncWorker,
+}
+
+/// 浏览器 exe（小写）才接受网站上报。
+fn is_browser(exe: &str) -> bool {
+    matches!(
+        exe,
+        "chrome.exe"
+            | "msedge.exe"
+            | "firefox.exe"
+            | "brave.exe"
+            | "opera.exe"
+            | "vivaldi.exe"
+            | "arc.exe"
+            | "360se.exe"
+            | "360chrome.exe"
+            | "qqbrowser.exe"
+            | "quark.exe"
+    )
 }
 
 impl Daemon {
@@ -143,6 +164,7 @@ impl Daemon {
             paused_until: None,
             last_fg: std::ptr::null_mut(),
             media_source: None,
+            web: WebTracker::default(),
             uwp_retries: 0,
             quitting: false,
             // 开机后先等 10 分钟，不和登录时的其他程序抢资源
@@ -276,10 +298,13 @@ impl Daemon {
 
     fn watching(&self) -> bool {
         self.rec.current_app().is_some()
-            && self
-                .media_source
-                .as_ref()
-                .is_some_and(|source| idle::idle_exempt(self.last_fg, source))
+            && self.media_source.as_ref().is_some_and(|source| {
+                idle::idle_exempt(
+                    self.last_fg,
+                    source,
+                    self.config.record.is_idle_exempt(source.exe()),
+                )
+            })
     }
 
     /// 必须早于前台、键鼠、管道和定时器消息执行，否则唤醒后的首次切窗会先结算睡眠时间。
@@ -402,6 +427,25 @@ impl Daemon {
         self.tray.set_tip(&tip);
     }
 
+    /// 浏览器扩展经 Native Messaging 上报当前聚焦标签页的域名（空串表示失焦/没有网页）。
+    pub fn on_web_domain(&mut self, domain: &str) {
+        let now = now_unix();
+        if !self.rec.is_recording() || self.rec.is_away() || self.rec.current_app().is_none() {
+            self.web.reset();
+            return;
+        }
+        let Some(exe) = self
+            .media_source
+            .as_ref()
+            .map(|s| s.exe().to_string())
+            .filter(|exe| is_browser(exe))
+        else {
+            self.web.reset();
+            return;
+        };
+        self.web.on_report(&self.db, &exe, domain, now);
+    }
+
     pub fn tick(&mut self) {
         let now = now_unix();
 
@@ -418,6 +462,11 @@ impl Daemon {
             self.on_foreground(fg);
         }
 
+        if self.rec.is_recording() && !self.rec.is_away() {
+            self.web.tick(&self.db, now);
+        } else {
+            self.web.reset();
+        }
         if self.rec.is_recording() {
             self.poll_gamepad(true);
             let last = idle::last_input_ts(now).max(self.gamepad.last_input_ts());
