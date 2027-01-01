@@ -9,6 +9,10 @@
 //     Card { ... }
 // }
 // ```
+//
+// 滚轮不用 Flickable 自带的那套「每个滚轮刻度各自做 180ms 减速动画」：
+// 刻度一密就会不断重启减速曲线，速度忽快忽慢，看起来一卡一卡。
+// 这里改成累加目标位置 + 15ms 指数缓动，连续滚轮时速度稳定，停下后自然收尾。
 
 import { Theme } from "../theme.slint";
 
@@ -22,20 +26,35 @@ export component ScrollView {
     /// 内容最大宽度（超出部分左右留白、内容居中）；设为 0 表示不限制
     in property <length> max-content-width: Theme.content-max-width;
     /// 滚动位置（≤ 0），可读写
-    in-out property <length> scroll-y <=> flick.content-y;
-    out property <length> visible-height: flick.height;
-    out property <length> content-height: flick.content-height;
+    in-out property <length> scroll-y: 0px;
+    out property <length> visible-height: root.height;
+    out property <length> content-height: max(root.height, content.preferred-height);
     callback scrolled();
 
     property <length> side: root.max-content-width > 0px
         ? max(root.inset-x, (root.width - root.max-content-width) / 2)
         : root.inset-x;
-    property <length> max-scroll: max(0px, flick.content-height - flick.height);
+    property <length> max-scroll: max(0px, root.content-height - root.height);
+    property <bool> scrollable: root.max-scroll > 0.5px;
+
+    // 滚轮累积的目标位置；真正显示的位置是 scroll-y，由 glide 定时器逐帧追过去。
+    property <length> target-y: 0px;
+    // 我们上一次亲自写进 scroll-y 的位置。scroll-y 和它不一致，说明页面切分区/切页把它重置了。
+    // 不用 changed scroll-y：Slint 的 changed 回调是延后批量跑的，回调里的临时标志位区分不了内外写入。
+    property <length> synced-y: 0px;
+    // 定时器算下一帧的暂存值。
+    property <length> next-y: 0px;
+
     // 窗口缩放使双栏重新排版时，旧滚动位置可能已超出内容底部。
     changed max-scroll => {
-        if (flick.content-y < -root.max-scroll) { flick.content-y = -root.max-scroll; }
+        if (root.scroll-y < -root.max-scroll) {
+            root.scroll-y = -root.max-scroll;
+            root.synced-y = root.scroll-y;
+            root.target-y = root.scroll-y;
+            glide.running = false;
+        }
+        root.target-y = max(-root.max-scroll, min(0px, root.target-y));
     }
-    property <bool> scrollable: root.max-scroll > 0.5px;
 
     min-height: 64px;
     min-width: 64px;
@@ -50,23 +69,40 @@ export component ScrollView {
     hover := TouchArea {
         width: root.width;
         height: root.height;
-        flick := Flickable {
-            width: root.width;
-            height: root.height;
-            mouse-drag-pan-enabled: false;
-            content-width: self.width;
-            content-height: max(self.height, content.preferred-height);
 
-            // 只在滚动输入时续期，不要在惯性动画的每一帧都写属性、触发变更回调。
-            flicked => {
+        scroll-event(event) => {
+            if (event.delta-y == 0) {
+                reject
+            } else {
+                // 下拉初始化 / 页面切分区直接写过 scroll-y 时，先以实际位置为准，避免从旧目标里算。
+                if (abs(root.scroll-y - root.synced-y) > 0.5px) {
+                    root.target-y = max(-root.max-scroll, min(0px, root.scroll-y));
+                    root.synced-y = root.scroll-y;
+                    glide.running = false;
+                }
+                root.target-y = max(-root.max-scroll, min(0px, root.target-y + event.delta-y));
                 hide-bar.running = true;
                 hide-bar.restart();
                 root.scrolled();
+                if (Theme.reduce-motion) {
+                    root.scroll-y = root.target-y;
+                    root.synced-y = root.scroll-y;
+                } else if (abs(root.target-y - root.scroll-y) > 0.01px) {
+                    glide.running = true;
+                }
+                accept
             }
+        }
+
+        viewport := Rectangle {
+            width: root.width;
+            height: root.height;
+            clip: true;
 
             content := VerticalLayout {
-                width: flick.width;
-                height: max(flick.height, self.preferred-height);
+                y: root.scroll-y;
+                width: root.width;
+                height: max(root.height, self.preferred-height);
                 alignment: start;
                 padding-left: root.side;
                 padding-right: root.side;
@@ -77,62 +113,89 @@ export component ScrollView {
                 @children
             }
         }
+
+        // 滚动条（覆盖在内容上，不占布局；放在 hover 内部，鼠标停在滚动条上滚轮也能滚）
+        bar := Rectangle {
+            property <length> track-pad: 4px;
+            property <length> track: root.height - 2 * self.track-pad;
+            property <length> thumb-h: root.scrollable
+                ? max(32px, self.track * (root.height / root.content-height))
+                : 0px;
+            property <float> progress: root.scrollable ? (-root.scroll-y) / root.max-scroll : 0;
+
+            x: root.width - self.width;
+            y: 0;
+            width: 12px;
+            height: root.height;
+            visible: root.scrollable;
+
+            thumb := Rectangle {
+                x: parent.width - self.width - 3px;
+                y: bar.track-pad + (bar.track - self.height) * max(0, min(1, bar.progress));
+                width: 6px;
+                height: bar.thumb-h;
+                border-radius: self.width / 2;
+                background: Theme.border-strong;
+                // 只淡入滑块本身；不把整个轨道和命中区合成离屏图层。
+                opacity: hover.has-hover || hide-bar.running || drag.pressed ? 1 : 0;
+                animate opacity { duration: Theme.dur-fast; easing: Theme.ease; }
+            }
+
+            drag := TouchArea {
+                property <length> start-scroll;
+                property <length> start-y;
+                enabled: root.scrollable;
+                pointer-event(event) => {
+                    if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                        glide.running = false;
+                        // 点在滑块外：先跳到点击位置
+                        if (self.mouse-y < thumb.y || self.mouse-y > thumb.y + thumb.height) {
+                            root.scroll-y = -max(0px, min(root.max-scroll,
+                                (self.mouse-y - bar.track-pad - thumb.height / 2) / max(1px, bar.track - thumb.height) * root.max-scroll));
+                        }
+                        root.target-y = root.scroll-y;
+                        root.synced-y = root.scroll-y;
+                        self.start-scroll = -root.scroll-y;
+                        self.start-y = self.mouse-y;
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        root.scroll-y = -max(0px, min(root.max-scroll,
+                            self.start-scroll + (self.mouse-y - self.start-y) * root.max-scroll / max(1px, bar.track - thumb.height)));
+                        root.target-y = root.scroll-y;
+                        root.synced-y = root.scroll-y;
+                    }
+                }
+            }
+        }
+    }
+
+    // 每 15ms 追上目标 26%：连续滚轮输入不会互相打断，松开后约 0.15 秒顺滑收尾。
+    glide := Timer {
+        interval: 15ms;
+        running: false;
+        triggered => {
+            if (abs(root.scroll-y - root.synced-y) > 0.5px) {
+                // 页面把 scroll-y 拉回顶部或跳到别处了（切分区、切时段、打开详情）：立刻以新位置为准。
+                root.target-y = max(-root.max-scroll, min(0px, root.scroll-y));
+                root.synced-y = root.scroll-y;
+                self.running = false;
+            } else if (abs(root.target-y - root.scroll-y) < 0.5px) {
+                root.scroll-y = root.target-y;
+                root.synced-y = root.target-y;
+                self.running = false;
+            } else {
+                root.next-y = root.scroll-y + (root.target-y - root.scroll-y) * 0.26;
+                root.scroll-y = root.next-y;
+                root.synced-y = root.next-y;
+            }
+        }
     }
 
     hide-bar := Timer {
         interval: 1000ms;
         running: false;
         triggered => { self.running = false; }
-    }
-
-    // 滚动条（覆盖在内容上，不占布局）
-    bar := Rectangle {
-        property <length> track-pad: 4px;
-        property <length> track: root.height - 2 * self.track-pad;
-        property <length> thumb-h: root.scrollable
-            ? max(32px, self.track * (flick.height / flick.content-height))
-            : 0px;
-        property <float> progress: root.scrollable ? (-flick.content-y) / root.max-scroll : 0;
-
-        x: root.width - self.width;
-        y: 0;
-        width: 12px;
-        height: root.height;
-        visible: root.scrollable;
-
-        thumb := Rectangle {
-            x: parent.width - self.width - 3px;
-            y: bar.track-pad + (bar.track - self.height) * max(0, min(1, bar.progress));
-            width: 6px;
-            height: bar.thumb-h;
-            border-radius: self.width / 2;
-            background: Theme.border-strong;
-            // 只淡入滑块本身；不把整个轨道和命中区合成离屏图层。
-            opacity: hover.has-hover || hide-bar.running || drag.pressed ? 1 : 0;
-            animate opacity { duration: Theme.dur-fast; easing: Theme.ease; }
-        }
-
-        drag := TouchArea {
-            property <length> start-scroll;
-            property <length> start-y;
-            enabled: root.scrollable;
-            pointer-event(event) => {
-                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                    // 点在滑块外：先跳到点击位置
-                    if (self.mouse-y < thumb.y || self.mouse-y > thumb.y + thumb.height) {
-                        flick.content-y = -max(0px, min(root.max-scroll,
-                            (self.mouse-y - bar.track-pad - thumb.height / 2) / max(1px, bar.track - thumb.height) * root.max-scroll));
-                    }
-                    self.start-scroll = -flick.content-y;
-                    self.start-y = self.mouse-y;
-                }
-            }
-            moved => {
-                if (self.pressed) {
-                    flick.content-y = -max(0px, min(root.max-scroll,
-                        self.start-scroll + (self.mouse-y - self.start-y) * root.max-scroll / max(1px, bar.track - thumb.height)));
-                }
-            }
-        }
     }
 }
