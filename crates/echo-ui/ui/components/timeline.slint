@@ -21,6 +21,8 @@ export component TimelineTrack inherits Rectangle {
         background: Theme.surface-2;
         border-radius: root.radius;
         clip: true;
+        // 圆角裁剪本来每帧都要离屏合成一次；入场结束后缓存住，滚动时只贴图。
+        cache-rendering-hint: root.grow >= 1 && self.width <= 4096phx;
         Rectangle {
             x: 0;
             width: band.width * root.grow;

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use echo_core::model::AppId;
 use slint::{Image, ModelRc, SharedString, VecModel};
 
-use super::charts::{Bar, HeatCell, LegendItem, SimpleBar, Tick};
+use super::charts::{Bar, BarSeg, HeatCell, LegendItem, SimpleBar, Tick};
 use super::detail::DetailView;
 use super::treemap::{Rect, TreemapBlock};
 use super::view::{self, ScreenView};
@@ -45,18 +45,16 @@ pub fn app_row(r: &view::AppRow, icon: Option<Image>) -> ScreenAppRow {
     }
 }
 
-fn simple(v: &[SimpleBar]) -> ModelRc<ScreenSimpleBar> {
-    model(
-        v.iter()
-            .map(|b| ScreenSimpleBar {
-                value: b.value,
-                label: b.label.as_str().into(),
-                tip: b.tip.as_str().into(),
-                highlight: b.highlight,
-                future: b.future,
-            })
-            .collect(),
-    )
+pub fn simple_rows(v: &[SimpleBar]) -> Vec<ScreenSimpleBar> {
+    v.iter()
+        .map(|b| ScreenSimpleBar {
+            value: b.value,
+            label: b.label.as_str().into(),
+            tip: b.tip.as_str().into(),
+            highlight: b.highlight,
+            future: b.future,
+        })
+        .collect()
 }
 
 fn ticks(v: &[Tick]) -> ModelRc<ScreenTick> {
@@ -70,30 +68,28 @@ fn ticks(v: &[Tick]) -> ModelRc<ScreenTick> {
     )
 }
 
-fn bars(v: &[Bar]) -> ModelRc<ScreenBar> {
-    model(
-        v.iter()
-            .map(|b| ScreenBar {
-                label: b.label.as_str().into(),
-                sub: b.sub.as_str().into(),
-                tip: b.tip.as_str().into(),
-                today: b.today,
-                future: b.future,
-                segs: model(
-                    b.segs
-                        .iter()
-                        .map(|s| ScreenBarSeg {
-                            base: s.base,
-                            size: s.size,
-                            app_id: id(s.app_id),
-                            other: s.other,
-                            top: s.top,
-                        })
-                        .collect(),
-                ),
-            })
-            .collect(),
-    )
+/// 堆叠柱的一行。`segs` 由调用方持有并原地更新，所以这里不重建它。
+pub fn bar_row(b: &Bar, segs: ModelRc<ScreenBarSeg>) -> ScreenBar {
+    ScreenBar {
+        label: b.label.as_str().into(),
+        sub: b.sub.as_str().into(),
+        tip: b.tip.as_str().into(),
+        today: b.today,
+        future: b.future,
+        segs,
+    }
+}
+
+pub fn segs(v: &[BarSeg]) -> Vec<ScreenBarSeg> {
+    v.iter()
+        .map(|s| ScreenBarSeg {
+            base: s.base,
+            size: s.size,
+            app_id: id(s.app_id),
+            other: s.other,
+            top: s.top,
+        })
+        .collect()
 }
 
 fn heat(v: &[HeatCell]) -> ModelRc<ScreenHeatCell> {
@@ -187,12 +183,8 @@ pub fn apply_view(d: &ScreenData, v: &ScreenView, old: &ScreenView) {
     if v.hour_ticks != old.hour_ticks {
         d.set_hour_ticks(ticks(&v.hour_ticks));
     }
-    if v.hourly != old.hourly {
-        d.set_hourly(simple(&v.hourly));
-    }
-    if v.bars != old.bars {
-        d.set_bars(bars(&v.bars));
-    }
+    // hourly / bars 由 ScreenState 按行原地同步（见 screen.rs 的 sync_hourly / sync_bars），
+    // 数据每秒都在变时不重建整组柱子。
     if v.y_ticks != old.y_ticks {
         d.set_y_ticks(ticks(&v.y_ticks));
     }
@@ -226,7 +218,7 @@ pub fn detail(v: &DetailView, icon: Option<Image>) -> ScreenDetail {
         longest: v.longest.as_str().into(),
         longest_sub: v.longest_sub.as_str().into(),
         daily_title: v.daily_title.as_str().into(),
-        daily: simple(&v.daily),
-        hourly: simple(&v.hourly),
+        daily: model(simple_rows(&v.daily)),
+        hourly: model(simple_rows(&v.hourly)),
     }
 }

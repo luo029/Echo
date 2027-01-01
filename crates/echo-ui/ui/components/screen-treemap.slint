@@ -89,7 +89,8 @@ export component ScreenTreemapCanvas inherits Rectangle {
         Rectangle {
             border-radius: cell.show-name ? Theme.radius-md : Theme.radius-sm;
             background: !b.other && cell.active ? cell.fill.brighter(0.08) : cell.fill;
-            clip: true;
+            // 不要在这里加 clip：圆角裁剪在渲染器里会为每块开一张离屏图层，滚动时每帧重建，卡顿的主因。
+            // 里面的文字和图标本来就缩进在块内（文字已 elide），不会溢出。
             animate background { duration: Theme.dur-micro; easing: Theme.ease; }
 
             if cell.show-name: VerticalLayout {

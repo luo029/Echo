@@ -33,7 +33,10 @@ use time::Date;
 
 use self::period::{Mode, Period};
 use crate::app::AppCtx;
-use crate::{AppWindow, Page, ScreenAppRow, ScreenData, ScreenDetail, ScreenTreemapBlock};
+use crate::{
+    AppWindow, Page, ScreenAppRow, ScreenBar, ScreenBarSeg, ScreenData, ScreenDetail,
+    ScreenSimpleBar, ScreenTreemapBlock,
+};
 
 mod convert;
 
@@ -56,6 +59,11 @@ struct ScreenState {
     view: RefCell<view::ScreenView>,
     apps: Rc<VecModel<ScreenAppRow>>,
     treemap: Rc<VecModel<ScreenTreemapBlock>>,
+    /// 周视图堆叠柱：外层柱子和每根柱子的段模型都常驻，刷新时按行原地改，不重建整张图。
+    bars: Rc<VecModel<ScreenBar>>,
+    bar_segs: RefCell<Vec<Rc<VecModel<ScreenBarSeg>>>>,
+    /// 日视图每小时柱，同样按行原地更新。
+    hourly: Rc<VecModel<ScreenSimpleBar>>,
     icons: RefCell<HashMap<AppId, Image>>,
     /// 时长拼图区域的像素大小（由界面布局回报）
     treemap_size: Cell<(f32, f32)>,
@@ -82,6 +90,9 @@ pub fn setup(ui: &AppWindow, ctx: &Rc<AppCtx>) {
         view: RefCell::default(),
         apps: Rc::default(),
         treemap: Rc::default(),
+        bars: Rc::default(),
+        bar_segs: RefCell::default(),
+        hourly: Rc::default(),
         icons: RefCell::new(HashMap::new()),
         treemap_size: Cell::new((0.0, 0.0)),
     });
@@ -91,6 +102,8 @@ pub fn setup(ui: &AppWindow, ctx: &Rc<AppCtx>) {
     let d = ui.global::<ScreenData>();
     d.set_apps(ModelRc::from(state.apps.clone()));
     d.set_treemap(ModelRc::from(state.treemap.clone()));
+    d.set_bars(ModelRc::from(state.bars.clone()));
+    d.set_hourly(ModelRc::from(state.hourly.clone()));
     let w = Rc::downgrade(&state);
     let with = move |f: &dyn Fn(&Rc<ScreenState>)| {
         if let Some(s) = w.upgrade() {
@@ -312,6 +325,37 @@ impl ScreenState {
         d.set_show_all(self.show_all.get());
     }
 
+    /// 日视图每小时柱：模型常驻，只更新真正变了的那几根。
+    fn sync_hourly(&self, bars: &[charts::SimpleBar]) {
+        super::sync_model(&self.hourly, convert::simple_rows(bars));
+    }
+
+    /// 周视图堆叠柱：按行原地更新。柱子模型和每根柱子的段模型都复用，
+    /// 当前这一天的时长在走也只改今天那根柱子的几个段，其他柱子、其他页面元素不动。
+    fn sync_bars(&self, bars: &[charts::Bar]) {
+        let mut segs_models = self.bar_segs.borrow_mut();
+        while segs_models.len() < bars.len() {
+            segs_models.push(Rc::new(VecModel::default()));
+        }
+        segs_models.truncate(bars.len());
+        for (i, b) in bars.iter().enumerate() {
+            super::sync_model(&segs_models[i], convert::segs(&b.segs));
+            let row = convert::bar_row(b, ModelRc::from(segs_models[i].clone()));
+            if i < self.bars.row_count() {
+                // 段模型本身没换（只是里面的行原地变了），整行相等时不用再写一遍。
+                if self.bars.row_data(i).as_ref() != Some(&row) {
+                    self.bars.set_row_data(i, row);
+                }
+            } else {
+                self.bars.push(row);
+            }
+        }
+        while self.bars.row_count() > bars.len() {
+            let last = self.bars.row_count() - 1;
+            self.bars.remove(last);
+        }
+    }
+
     /// 拼图区域尺寸变了：按新大小重新给每块排版。
     fn resize_treemap(&self, w: f32, h: f32) {
         let old = self.treemap_size.replace((w, h));
@@ -352,6 +396,8 @@ impl ScreenState {
             super::archive::usage(&ui, history, self.period.get());
         }
         convert::apply_view(&d, &out.view, &self.view.borrow());
+        self.sync_hourly(&out.view.hourly);
+        self.sync_bars(&out.view.bars);
         self.view.replace(out.view);
         self.sync_treemap();
         self.sync_rows();

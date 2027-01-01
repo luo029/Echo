@@ -80,6 +80,8 @@ component StatBlock {
 export component ScreenSummary inherits Card {
     flat: true;
     in property <bool> animated: true;
+    // 内容只在自己变化时重画，滚动时直接贴缓存的图层，不再逐帧重绘卡内文字和数字。
+    cache-rendering-hint: root.width <= 4096phx && root.height <= 4096phx;
 
     HorizontalLayout {
         spacing: Layout.compact ? Theme.space-12 : Theme.space-24;
@@ -138,6 +140,8 @@ export component ScreenSummary inherits Card {
 /// 主图：日 = 24 小时时间轴，周 = 每天的堆叠柱，月 = 日历热力图。
 export component ScreenMainChart inherits Card {
     in property <float> grow: 1;
+    // 柱子、刻度只在自己变化（悬停、数据刷新、入场动画）时重画，滚动时贴缓存图层。
+    cache-rendering-hint: root.width <= 4096phx && root.height <= 4096phx;
 
     title: ScreenData.mode == 0 ? "这一天" : ScreenData.mode == 1 ? "每天" : "日历";
     spacing: Theme.space-16;
@@ -168,6 +172,8 @@ export component ScreenMainChart inherits Card {
 /// 点一块进入该应用的详情（「其他」不可点）；悬停显示名称、时长、占比。
 export component ScreenTreemapCard inherits Card {
     in property <float> grow: 1;
+    // 拼图块和文字缓存成一张图层：滚动、悬停未变化时不重画。
+    cache-rendering-hint: root.width <= 4096phx && root.height <= 4096phx;
 
     title: "时长拼图";
     spacing: Theme.space-12;
@@ -193,6 +199,10 @@ export component ScreenAppTable inherits Card {
     in property <length> viewport-height;
     flat: true;
     in property <float> grow: 1;
+    // 应用不多（默认收起只显示 8 行）时所有行常驻，不随滚动增删行内容，
+    // 这样整张表可以走缓存图层、滚动时零重绘；展开成很多行时才按视口只渲染附近的几行。
+    property <bool> virtualize: ScreenData.apps.length > 16;
+    cache-rendering-hint: !root.virtualize && root.width <= 4096phx && root.height <= 4096phx;
 
     title: "应用";
     spacing: 0;
@@ -228,7 +238,8 @@ export component ScreenAppTable inherits Card {
         for app[i] in ScreenData.apps: ScreenAppTableRow {
             y: i * rows.stride;
             width: rows.width;
-            in-view: i >= rows.first && i < rows.last;
+            // 用条件表达式而不是 ||，确保收起状态下不会去读 rows.first/last（那会绑定滚动位置，缓存就失效了）。
+            in-view: root.virtualize ? (i >= rows.first && i < rows.last) : true;
             app: app;
             grow: root.grow;
             clicked => { ScreenData.open-app(app.app-id); }
